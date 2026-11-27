@@ -26,6 +26,8 @@ import com.ixtom.uds.repository.DuelistRepository;
 import com.ixtom.uds.repository.ImageAssetRepository;
 import com.ixtom.uds.repository.UserProfileRepository;
 
+import jakarta.annotation.PostConstruct;
+
 @Service
 public class UserImageService {
     private static final Logger log = LoggerFactory.getLogger(UserImageService.class);
@@ -49,6 +51,14 @@ public class UserImageService {
         this.storages = storages;
         this.activeProvider = activeProvider;
         this.transactions = new TransactionTemplate(transactionManager);
+    }
+
+    @PostConstruct
+    void checkStorageConfiguration() {
+        ImageStorage storage = storages.get(activeProvider);
+        if (storage == null || !storage.isConfigured()) {
+            log.warn("User image uploads are disabled because storage provider '{}' is missing or unconfigured.", activeProvider);
+        }
     }
 
     public void uploadAvatar(Long accountId, MultipartFile file) {
@@ -118,7 +128,7 @@ public class UserImageService {
     private ImageStorage configuredStorage(String provider) {
         ImageStorage storage = storages.get(provider);
         if (storage == null || !storage.isConfigured()) {
-            throw new ImageStorage.Failure();
+            throw new ImageStorage.Unconfigured();
         }
         return storage;
     }

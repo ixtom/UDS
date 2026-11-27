@@ -3,6 +3,8 @@ package com.ixtom.uds.service;
 import java.time.Duration;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -13,12 +15,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Service("cloudinary")
 public class CloudinaryImageStorage implements ImageStorage {
+    private static final Logger log = LoggerFactory.getLogger(CloudinaryImageStorage.class);
+
     private final String cloudName;
     private final String apiKey;
     private final String apiSecret;
@@ -59,6 +64,7 @@ public class CloudinaryImageStorage implements ImageStorage {
         if (result == null || !publicId.equals(result.publicId()) || result.version() <= 0
                 || !(image.extension().equals(result.format())
                      || ("jpg".equals(image.extension()) && "jpeg".equals(result.format())))) {
+            log.warn("Cloudinary returned an unexpected image upload response.");
             throw new Failure();
         }
         return "https://res.cloudinary.com/" + cloudName + "/image/upload/v"
@@ -73,13 +79,14 @@ public class CloudinaryImageStorage implements ImageStorage {
 
         DeleteResponse response = send("destroy", MediaType.APPLICATION_FORM_URLENCODED, form, DeleteResponse.class);
         if (response == null || (!"ok".equals(response.result()) && !"not found".equals(response.result()))) {
+            log.warn("Cloudinary returned an unexpected image deletion response.");
             throw new Failure();
         }
     }
 
     private <T> T send(String action, MediaType type, Object form, Class<T> responseType) {
         if (!isConfigured()) {
-            throw new Failure();
+            throw new Unconfigured();
         }
         try {
             return client.post()
@@ -89,7 +96,11 @@ public class CloudinaryImageStorage implements ImageStorage {
                     .body(form)
                     .retrieve()
                     .body(responseType);
+        } catch (RestClientResponseException ex) {
+            log.warn("Cloudinary image {} failed with HTTP {}.", action, ex.getStatusCode().value());
+            throw new Failure(ex);
         } catch (RestClientException ex) {
+            log.warn("Cloudinary image {} failed ({}).", action, ex.getClass().getSimpleName());
             throw new Failure(ex);
         }
     }

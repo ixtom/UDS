@@ -58,6 +58,8 @@ public class UserImageController {
             flash.addFlashAttribute("imageSuccess", successMessage);
         } catch (ImageUpload.InvalidImage ex) {
             flash.addFlashAttribute("imageError", ex.getMessage());
+        } catch (ImageStorage.Unconfigured ex) {
+            flash.addFlashAttribute("imageError", "Image uploads are unavailable until an administrator configures image storage.");
         } catch (ImageStorage.Failure ex) {
             flash.addFlashAttribute("imageError", "Image storage is unavailable. Try again later.");
         } catch (DataAccessException | TransactionException ex) {

@@ -16,4 +16,6 @@ public interface ImageStorage {
             super(cause);
         }
     }
+
+    class Unconfigured extends Failure {}
 }

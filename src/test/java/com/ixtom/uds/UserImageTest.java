@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -51,6 +52,7 @@ class UserImageTest extends IntegrationTest {
 
     @BeforeEach
     void configureImageStorage() {
+        clearInvocations(storage);
         when(storage.isConfigured()).thenReturn(true);
         when(storage.upload(any(), any())).thenAnswer(call -> imageUrl(call.getArgument(0)));
     }
@@ -165,6 +167,19 @@ class UserImageTest extends IntegrationTest {
         mvc.perform(multipart(PROFILE_IMAGE).file(image("png", 4097, 1)).with(as(owner)).with(csrf()))
                 .andExpect(flash().attribute("imageError", "Images must be at most 4096 × 4096 pixels."));
         verifyNoInteractions(storage);
+        assertThat(assets.count()).isZero();
+    }
+
+    @Test
+    void unconfiguredStorageExplainsWhyUploadsAreUnavailable() throws Exception {
+        UserAuth owner = createUser("image_owner");
+        when(storage.isConfigured()).thenReturn(false);
+
+        mvc.perform(multipart(PROFILE_IMAGE).file(image("png", 8, 8)).with(as(owner)).with(csrf()))
+                .andExpect(redirectedUrl(EDIT_PROFILE))
+                .andExpect(flash().attribute("imageError",
+                        "Image uploads are unavailable until an administrator configures image storage."));
+        verify(storage, never()).upload(any(), any());
         assertThat(assets.count()).isZero();
     }
 

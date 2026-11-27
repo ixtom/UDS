@@ -1,16 +1,21 @@
 package com.ixtom.uds.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
 
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -37,6 +42,23 @@ class CloudinaryImageStorageTest {
 
         assertThat(storage.upload(id, new ImageUpload(new byte[] {1, 2, 3}, "png", MediaType.IMAGE_PNG)))
                 .isEqualTo("https://res.cloudinary.com/test-cloud/image/upload/v12345/" + publicId + ".png");
+        server.verify();
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void providerRejectionLogsStatusWithoutLoggingProviderResponse(CapturedOutput output) {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://api.cloudinary.com");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        CloudinaryImageStorage storage = new CloudinaryImageStorage("test-cloud", "test-key", "test-secret", builder.build());
+        server.expect(requestTo("https://api.cloudinary.com/v1_1/test-cloud/image/upload"))
+                .andRespond(withUnauthorizedRequest().body("private provider response"));
+
+        assertThatThrownBy(() -> storage.upload(UUID.randomUUID(),
+                new ImageUpload(new byte[] {1, 2, 3}, "png", MediaType.IMAGE_PNG)))
+                .isInstanceOf(ImageStorage.Failure.class);
+        assertThat(output.getAll()).contains("Cloudinary image upload failed with HTTP 401.")
+                .doesNotContain("private provider response", "test-key", "test-secret");
         server.verify();
     }
 
