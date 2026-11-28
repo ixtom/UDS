@@ -38,6 +38,7 @@ public class Duelist {
     @JoinColumn(name = "owner_id")
     private UserProfile owner;
 
+    @Column(length = 2048)
     private String photo;
 
     @ManyToOne(fetch = FetchType.LAZY)

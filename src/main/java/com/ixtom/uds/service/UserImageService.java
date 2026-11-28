@@ -1,5 +1,6 @@
 package com.ixtom.uds.service;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -39,17 +40,20 @@ public class UserImageService {
     private final ImageAssetRepository assets;
     private final Map<String, ImageStorage> storages;
     private final String activeProvider;
+    private final String portraitCloudName;
     private final TransactionTemplate transactions;
 
     public UserImageService(UserProfileRepository profiles, DuelistRepository duelists,
             ImageAssetRepository assets, Map<String, ImageStorage> storages,
             @Value("${uds.images.provider:cloudinary}") String activeProvider,
+            @Value("${uds.portraits.cloud-name}") String portraitCloudName,
             PlatformTransactionManager transactionManager) {
         this.profiles = profiles;
         this.duelists = duelists;
         this.assets = assets;
         this.storages = storages;
         this.activeProvider = activeProvider;
+        this.portraitCloudName = portraitCloudName;
         this.transactions = new TransactionTemplate(transactionManager);
     }
 
@@ -57,7 +61,7 @@ public class UserImageService {
     void checkStorageConfiguration() {
         ImageStorage storage = storages.get(activeProvider);
         if (storage == null || !storage.isConfigured()) {
-            log.warn("User image uploads are disabled because storage provider '{}' is missing or unconfigured.", activeProvider);
+            log.warn("Server-side image uploads are disabled because storage provider '{}' is missing or unconfigured.", activeProvider);
         }
     }
 
@@ -65,22 +69,53 @@ public class UserImageService {
         if (!profiles.existsById(accountId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        upload(file, image -> setAvatar(accountId, image));
+        upload(file, image -> setAvatar(accountId, image, null));
     }
 
     public void removeAvatar(Long accountId) {
-        transactions.executeWithoutResult(status -> setAvatar(accountId, null));
+        transactions.executeWithoutResult(status -> setAvatar(accountId, null, null));
     }
 
     public void uploadPortrait(Long accountId, Long duelistId, MultipartFile file) {
         if (!duelists.existsByIdAndOwnerId(duelistId, accountId)) {
             throw new ResponseStatusException(duelists.existsById(duelistId) ? HttpStatus.FORBIDDEN : HttpStatus.NOT_FOUND);
         }
-        upload(file, image -> setPortrait(accountId, duelistId, image));
+        upload(file, image -> setPortrait(accountId, duelistId, image, null));
+    }
+
+    public void saveUnsignedPortrait(Long accountId, Long duelistId, String url) {
+        validateUploadUrl(url);
+        transactions.executeWithoutResult(status -> setPortrait(accountId, duelistId, null, url));
+    }
+
+    public void saveUnsignedAvatar(Long accountId, String url) {
+        validateUploadUrl(url);
+        transactions.executeWithoutResult(status -> setAvatar(accountId, null, url));
+    }
+
+    private void validateUploadUrl(String url) {
+        URI uri;
+        try {
+            uri = URI.create(url);
+        } catch (IllegalArgumentException ex) {
+            throw invalidUploadUrl();
+        }
+        String prefix = "/" + portraitCloudName + "/image/upload/";
+        if (url.length() > 2048 || !"https".equals(uri.getScheme())
+                || !"res.cloudinary.com".equals(uri.getRawAuthority())
+                || uri.getRawQuery() != null || uri.getRawFragment() != null
+                || !uri.getRawPath().startsWith(prefix) || !uri.equals(uri.normalize())
+                || !uri.getRawPath().substring(prefix.length()).matches("(?:c_crop,g_custom/)?v[0-9]+/[A-Za-z0-9_./-]+\\.(?i:jpe?g|png)")) {
+            throw invalidUploadUrl();
+        }
+    }
+
+    private ImageUpload.InvalidImage invalidUploadUrl() {
+        return new ImageUpload.InvalidImage("Choose a JPEG or PNG from the upload widget.");
     }
 
     public void removePortrait(Long accountId, Long duelistId) {
-        transactions.executeWithoutResult(status -> setPortrait(accountId, duelistId, null));
+        transactions.executeWithoutResult(status -> setPortrait(accountId, duelistId, null, null));
     }
 
     private void upload(MultipartFile file, Consumer<ImageAsset> attachToOwner) {
@@ -101,14 +136,18 @@ public class UserImageService {
         });
     }
 
-    private void setAvatar(Long accountId, ImageAsset image) {
+    private void setAvatar(Long accountId, ImageAsset image, String url) {
         UserProfile profile = profiles.findForUpdate(accountId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (url != null && url.equals(profile.getAvatarUrl())) {
+            return;
+        }
         retire(profile.getAvatar());
         profile.setAvatar(image);
+        profile.setUploadedAvatarUrl(url);
     }
 
-    private void setPortrait(Long accountId, Long duelistId, ImageAsset image) {
+    private void setPortrait(Long accountId, Long duelistId, ImageAsset image, String photo) {
         Duelist duelist = duelists.findForUpdate(duelistId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (duelist.getOwner() == null || !accountId.equals(duelist.getOwner().getId())) {
@@ -116,7 +155,7 @@ public class UserImageService {
         }
         retire(duelist.getPortrait());
         duelist.setPortrait(image);
-        duelist.setPhoto(null);
+        duelist.setPhoto(photo);
     }
 
     private void retire(ImageAsset formerImage) {

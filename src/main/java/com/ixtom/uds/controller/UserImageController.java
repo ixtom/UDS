@@ -3,6 +3,7 @@ package com.ixtom.uds.controller;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.TransactionException;
@@ -27,10 +28,17 @@ public class UserImageController {
         this.images = images;
     }
 
-    @PostMapping("/account/profile/image")
+    @PostMapping(path = "/account/profile/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public String uploadAvatar(@AuthenticationPrincipal UserAuthPrincipal user,
             @RequestParam(name = "image", required = false) MultipartFile file, RedirectAttributes flash) {
         return editImage(PROFILE_EDIT, flash, "Profile picture saved.", () -> images.uploadAvatar(user.getId(), file));
+    }
+
+    @PostMapping(path = "/account/profile/image", params = "avatarUrl")
+    public String saveUnsignedAvatar(@AuthenticationPrincipal UserAuthPrincipal user,
+            @RequestParam String avatarUrl, RedirectAttributes flash) {
+        return editImage(PROFILE_EDIT, flash, "Profile picture saved.",
+                () -> images.saveUnsignedAvatar(user.getId(), avatarUrl));
     }
 
     @PostMapping("/account/profile/image/remove")
@@ -38,11 +46,18 @@ public class UserImageController {
         return editImage(PROFILE_EDIT, flash, "Profile picture removed.", () -> images.removeAvatar(user.getId()));
     }
 
-    @PostMapping("/duelist/{id:[0-9]+}/image")
+    @PostMapping(path = "/duelist/{id:[0-9]+}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public String uploadPortrait(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal user,
             @RequestParam(name = "image", required = false) MultipartFile file, RedirectAttributes flash) {
         return editImage("/duelist/" + id + "/edit", flash, "Portrait saved.",
                 () -> images.uploadPortrait(user.getId(), id, file));
+    }
+
+    @PostMapping(path = "/duelist/{id:[0-9]+}/image", params = "portraitUrl")
+    public String saveUnsignedPortrait(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal user,
+            @RequestParam String portraitUrl, RedirectAttributes flash) {
+        return editImage("/duelist/" + id + "/edit", flash, "Portrait saved.",
+                () -> images.saveUnsignedPortrait(user.getId(), id, portraitUrl));
     }
 
     @PostMapping("/duelist/{id:[0-9]+}/image/remove")

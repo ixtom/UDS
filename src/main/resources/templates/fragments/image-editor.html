@@ -1,21 +1,21 @@
-<section class="mt-4" aria-labelledby="image-editor-heading"
-         th:fragment="editor(title, imageUrl, uploadAction, removeAction)">
-    <h2 id="image-editor-heading" th:text="${title}"></h2>
-    <p th:if="${imageError != null}" class="alert alert-danger" role="alert" th:text="${imageError}"></p>
-    <p th:if="${imageSuccess != null}" class="alert alert-success" role="status" th:text="${imageSuccess}"></p>
-    <img th:unless="${#strings.isEmpty(imageUrl)}" th:src="${imageUrl}" th:alt="${title}"
-         referrerpolicy="no-referrer" class="d-block img-fluid mb-2" style="max-height: 12rem">
-
-    <form th:action="${uploadAction}" method="post" enctype="multipart/form-data" class="mb-2">
-        <div class="form-group">
-            <label for="user-image">JPEG or PNG, up to 5 MB and 4096 × 4096 pixels</label>
-            <input id="user-image" name="image" type="file" accept="image/jpeg,image/png" class="form-control-file" required>
-        </div>
-        <button type="submit" class="btn btn-primary"
-                th:text="${#strings.isEmpty(imageUrl) ? 'Upload image' : 'Replace image'}"></button>
+<section class="mt-4" th:fragment="editor(title, imageLabel, fieldName, imageUrl, uploadAction, removeAction)">
+    <h2 th:text="${title}"></h2>
+    <p th:if="${imageError}" th:text="${imageError}" role="alert"></p>
+    <p th:if="${imageSuccess}" th:text="${imageSuccess}" role="status"></p>
+    <img id="portrait-preview" th:src="${imageUrl}" th:hidden="${#strings.isEmpty(imageUrl)}"
+         th:alt="${title}" referrerpolicy="no-referrer" style="max-height: 12rem; max-width: 100%">
+    <form th:action="${uploadAction}" method="post"
+          th:data-cloud="${portraitCloud}"
+          th:data-preset="${portraitPreset}" id="portrait-form">
+        <input type="hidden" id="uploaded-image-url" th:name="${fieldName}">
+        <button type="button" id="choose-portrait"
+                th:text="${#strings.isEmpty(imageUrl) ? 'Upload ' + imageLabel : 'Replace ' + imageLabel}"></button>
+        <button type="submit" disabled th:text="|Save ${imageLabel}|"></button>
+        <p id="portrait-status" role="status"></p>
     </form>
-
     <form th:unless="${#strings.isEmpty(imageUrl)}" th:action="${removeAction}" method="post">
-        <button type="submit" class="btn btn-outline-danger">Remove image</button>
+        <button type="submit" th:text="|Remove ${imageLabel}|"></button>
     </form>
+    <script src="https://upload-widget.cloudinary.com/latest/global/all.js"></script>
+    <script th:src="@{/js/unsigned-image.js}"></script>
 </section>

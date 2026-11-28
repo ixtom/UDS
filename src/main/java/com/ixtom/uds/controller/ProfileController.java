@@ -1,5 +1,6 @@
 package com.ixtom.uds.controller;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -22,6 +23,12 @@ import jakarta.validation.Valid;
 
 @Controller
 public class ProfileController {
+
+    @Value("${uds.portraits.cloud-name}")
+    private String portraitCloud;
+
+    @Value("${uds.portraits.upload-preset}")
+    private String portraitPreset;
 
     private final UserProfileRepository userProfileRepository;
     private final DuelistRepository duelistRepository;
@@ -48,7 +55,7 @@ public class ProfileController {
         UserProfile profile = ownProfile(currentUser);
         model.addAttribute("editProfile", new EditProfileRequest(
                 profile.getBio(), profile.getYoutubeUrl(), profile.getInstagramUrl()));
-        model.addAttribute("avatarUrl", profile.getAvatarUrl());
+        populateAvatarEditor(model, profile);
         return "profile/edit";
     }
 
@@ -59,13 +66,19 @@ public class ProfileController {
         UserProfile profile = ownProfile(currentUser);
 
         if (errors.hasErrors()) {
-            model.addAttribute("avatarUrl", profile.getAvatarUrl());
+            populateAvatarEditor(model, profile);
             return "profile/edit";
         }
         profile.setBio(request.bio());
         profile.setYoutubeUrl(request.youtubeUrl());
         profile.setInstagramUrl(request.instagramUrl());
         return "redirect:/profile/" + profile.getUsername();
+    }
+
+    private void populateAvatarEditor(Model model, UserProfile profile) {
+        model.addAttribute("avatarUrl", profile.getAvatarUrl());
+        model.addAttribute("portraitCloud", portraitCloud);
+        model.addAttribute("portraitPreset", portraitPreset);
     }
 
     private UserProfile ownProfile(UserAuthPrincipal currentUser) {

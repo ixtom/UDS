@@ -1,6 +1,7 @@
 package com.ixtom.uds.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -31,6 +32,12 @@ import jakarta.validation.Valid;
 @Controller
 @RequestMapping("/duelist")
 public class DuelistController {
+
+    @Value("${uds.portraits.cloud-name}")
+    private String portraitCloud;
+
+    @Value("${uds.portraits.upload-preset}")
+    private String portraitPreset;
 
     @Autowired
     private DuelRepository duelRepo;
@@ -67,8 +74,7 @@ public class DuelistController {
         }
 
         model.addAttribute("editDuelistRequest", new EditDuelistRequest(duelist.getName(), duelist.getTitle(), duelist.getDescription(), demo));
-        model.addAttribute("duelistId", id);
-        model.addAttribute("portraitUrl", duelist.getPortraitUrl());
+        populatePortraitEditor(model, duelist);
 
         return "duelist/edit";
     }
@@ -90,8 +96,7 @@ public class DuelistController {
         }
 
         if (bindingResult.hasErrors()) {
-            model.addAttribute("duelistId", id);
-            model.addAttribute("portraitUrl", duelist.getPortraitUrl());
+            populatePortraitEditor(model, duelist);
             return "duelist/edit";
         }
 
@@ -102,6 +107,13 @@ public class DuelistController {
 
         response.setStatus(HttpServletResponse.SC_SEE_OTHER);
         return "redirect:/duelist/" + id;
+    }
+
+    private void populatePortraitEditor(Model model, Duelist duelist) {
+        model.addAttribute("duelistId", duelist.getId());
+        model.addAttribute("portraitUrl", duelist.getPortraitUrl());
+        model.addAttribute("portraitCloud", portraitCloud);
+        model.addAttribute("portraitPreset", portraitPreset);
     }
 
     @GetMapping("/{id:[0-9]+}/challenge")

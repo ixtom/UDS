@@ -1,0 +1,39 @@
+const form = document.getElementById('portrait-form');
+const choose = document.getElementById('choose-portrait');
+const save = form.querySelector('[type="submit"]');
+const preview = document.getElementById('portrait-preview');
+const message = document.getElementById('portrait-status');
+
+if (!window.cloudinary) {
+    choose.disabled = true;
+    message.textContent = 'The image uploader could not load. Refresh to try again.';
+} else {
+    const widget = window.cloudinary.createUploadWidget({
+        cloudName: form.dataset.cloud,
+        uploadPreset: form.dataset.preset,
+        sources: ['local'],
+        resourceType: 'image',
+        clientAllowedFormats: ['jpeg', 'jpg', 'png'],
+        maxFileSize: 5 * 1024 * 1024,
+        cropping: true,
+        croppingShowDimensions: true,
+        showSkipCropButton: true,
+        singleUploadAutoClose: false,
+        multiple: false
+    }, (error, result) => {
+        if (error) {
+            message.textContent = 'The upload failed. Choose a JPEG or PNG and try again.';
+        } else if (result?.event === 'success') {
+            const originalUrl = result.info.secure_url;
+            const url = result.info.coordinates?.custom?.length
+                ? originalUrl.replace('/image/upload/', '/image/upload/c_crop,g_custom/')
+                : originalUrl;
+            document.getElementById('uploaded-image-url').value = url;
+            preview.src = url;
+            preview.hidden = false;
+            save.disabled = false;
+            message.textContent = 'Preview ready. Save your changes to apply it.';
+        }
+    });
+    choose.addEventListener('click', () => widget.open());
+}

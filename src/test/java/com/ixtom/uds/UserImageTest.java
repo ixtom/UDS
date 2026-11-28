@@ -63,7 +63,7 @@ class UserImageTest extends IntegrationTest {
         mvc.perform(get(EDIT_PROFILE).with(as(owner)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("action=\"" + PROFILE_IMAGE + "\"")))
-                .andExpect(content().string(containsString("enctype=\"multipart/form-data\"")))
+                .andExpect(content().string(containsString("name=\"avatarUrl\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")));
 
         mvc.perform(multipart(PROFILE_IMAGE).file(image("png", 8, 8)).with(as(owner)).with(csrf()))
@@ -96,6 +96,61 @@ class UserImageTest extends IntegrationTest {
         mvc.perform(get("/profile/image_owner"))
                 .andExpect(content().string(containsString("Default profile picture")))
                 .andExpect(content().string(not(containsString(imageUrl(replacement)))));
+    }
+
+    @Test
+    void profilePictureCanBeSavedReplacedAndDisplayedWithoutConfiguredStorage() throws Exception {
+        when(storage.isConfigured()).thenReturn(false);
+        UserAuth owner = createUser("avatar_owner");
+        String profile = "/profile/avatar_owner";
+        String first = "https://res.cloudinary.com/l8vmmirm/image/upload/v120/profile.jpg";
+        String replacement = "https://res.cloudinary.com/l8vmmirm/image/upload/c_crop,g_custom/v121/replacement.png";
+
+        mvc.perform(get(EDIT_PROFILE).with(as(owner)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-preset=\"uploadimage\"")))
+                .andExpect(content().string(containsString("Upload profile picture")));
+        for (String url : new String[] {first, replacement}) {
+            mvc.perform(post(PROFILE_IMAGE).param("avatarUrl", url).with(as(owner)).with(csrf()))
+                    .andExpect(redirectedUrl(EDIT_PROFILE))
+                    .andExpect(flash().attribute("imageSuccess", "Profile picture saved."));
+            flushAndClear();
+            mvc.perform(get(profile)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("src=\"" + url + "\"")));
+            mvc.perform(get(EDIT_PROFILE).with(as(owner)))
+                    .andExpect(content().string(containsString("Replace profile picture")))
+                    .andExpect(content().string(containsString("src=\"" + url + "\"")));
+        }
+        mvc.perform(post(PROFILE_IMAGE).param("avatarUrl", "https://example.org/avatar.png")
+                .with(as(owner)).with(csrf())).andExpect(flash().attributeExists("imageError"));
+        mvc.perform(post(PROFILE_IMAGE).param("avatarUrl", first).with(csrf()))
+                .andExpect(redirectedUrl("/login"));
+        mvc.perform(post(PROFILE_IMAGE).param("avatarUrl", first).with(as(owner)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(profile)).andExpect(content().string(containsString(replacement)))
+                .andExpect(content().string(not(containsString(first))));
+        mvc.perform(post(PROFILE_IMAGE + "/remove").with(as(owner)).with(csrf()))
+                .andExpect(redirectedUrl(EDIT_PROFILE));
+        flushAndClear();
+        mvc.perform(get(profile)).andExpect(content().string(containsString("Default profile picture")));
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void unsignedProfilePictureSupersedesAnExistingManagedAvatar() throws Exception {
+        UserAuth owner = createUser("managed_avatar");
+        ImageAsset previous = assets.save(new ImageAsset("cloudinary", Instant.EPOCH));
+        previous.attach(imageUrl(previous.getId()));
+        owner.getProfile().setAvatar(previous);
+        flushAndClear();
+        String url = "https://res.cloudinary.com/l8vmmirm/image/upload/v124/profile.png";
+        mvc.perform(post(PROFILE_IMAGE).param("avatarUrl", url).with(as(owner)).with(csrf()))
+                .andExpect(flash().attribute("imageSuccess", "Profile picture saved."));
+        flushAndClear();
+        assertThat(assets.findById(previous.getId()).orElseThrow().isDueForCleanup(Instant.now())).isTrue();
+        mvc.perform(get("/profile/managed_avatar")).andExpect(content().string(containsString(url)))
+                .andExpect(content().string(not(containsString(previous.getUrl()))));
+        verifyNoInteractions(storage);
     }
 
     @Test
@@ -132,6 +187,60 @@ class UserImageTest extends IntegrationTest {
         mvc.perform(get(duelistPath))
                 .andExpect(content().string(containsString("Default duelist portrait")))
                 .andExpect(content().string(not(containsString(portrait))));
+    }
+
+    @Test
+    void unsignedPortraitCanBeSavedReplacedAndRemovedWithoutStorageCredentials() throws Exception {
+        UserAuth owner = createUser("portrait_owner");
+        Duelist duelist = createDuelist(owner, "Ash");
+        String path = "/duelist/" + duelist.getId();
+        String first = "https://res.cloudinary.com/l8vmmirm/image/upload/v123/ash.jpg";
+        String replacement = "https://res.cloudinary.com/l8vmmirm/image/upload/c_crop,g_custom/v124/ash-new.png";
+
+        mvc.perform(get(path + "/edit").with(as(owner)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-preset=\"uploadimage\"")))
+                .andExpect(content().string(containsString("name=\"portraitUrl\"")));
+        for (String url : new String[] {first, replacement}) {
+            mvc.perform(post(path + "/image").param("portraitUrl", url).with(as(owner)).with(csrf()))
+                    .andExpect(redirectedUrl(path + "/edit"))
+                    .andExpect(flash().attribute("imageSuccess", "Portrait saved."));
+            flushAndClear();
+            mvc.perform(get(path)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("src=\"" + url + "\"")));
+        }
+        mvc.perform(post(path + "/image").param("portraitUrl", first).with(as(owner)))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(path + "/image").param("portraitUrl", first).with(as(createUser("other"))).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(path + "/image").param("portraitUrl", "https://example.org/photo.jpg")
+                .with(as(owner)).with(csrf())).andExpect(flash().attributeExists("imageError"));
+        mvc.perform(get(path)).andExpect(content().string(containsString(replacement)))
+                .andExpect(content().string(not(containsString(first))));
+        mvc.perform(post(path + "/image/remove").with(as(owner)).with(csrf()))
+                .andExpect(redirectedUrl(path + "/edit"));
+        flushAndClear();
+        mvc.perform(get(path)).andExpect(content().string(containsString("Default duelist portrait")));
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void unsignedReplacementSupersedesLinkedPortrait() throws Exception {
+        UserAuth owner = createUser("existing_owner");
+        Duelist duelist = createDuelist(owner, "Ash");
+        ImageAsset previous = assets.save(new ImageAsset("cloudinary", Instant.EPOCH));
+        previous.attach(imageUrl(previous.getId()));
+        duelist.setPortrait(previous);
+        flushAndClear();
+        String url = "https://res.cloudinary.com/l8vmmirm/image/upload/v125/new.jpg";
+        String path = "/duelist/" + duelist.getId();
+        mvc.perform(post(path + "/image").param("portraitUrl", url).with(as(owner)).with(csrf()))
+                .andExpect(flash().attribute("imageSuccess", "Portrait saved."));
+        flushAndClear();
+        assertThat(assets.findById(previous.getId()).orElseThrow().isDueForCleanup(Instant.now())).isTrue();
+        mvc.perform(get(path)).andExpect(content().string(containsString(url)))
+                .andExpect(content().string(not(containsString(imageUrl(previous.getId())))));
+        verifyNoInteractions(storage);
     }
 
     @Test

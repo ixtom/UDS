@@ -39,6 +39,9 @@ public class UserProfile {
     @JoinColumn(name = "avatar_asset_id")
     private ImageAsset avatar;
 
+    @Column(length = 2048)
+    private String uploadedAvatarUrl;
+
     @OneToMany(mappedBy = "owner")
     private List<Duelist> duelists;
 
@@ -102,8 +105,12 @@ public class UserProfile {
         this.avatar = avatar;
     }
 
+    public void setUploadedAvatarUrl(String url) {
+        uploadedAvatarUrl = url;
+    }
+
     public String getAvatarUrl() {
-        return avatar == null ? null : avatar.getUrl();
+        return avatar == null ? uploadedAvatarUrl : avatar.getUrl();
     }
 
     public UserAuth getUserAuth() {
