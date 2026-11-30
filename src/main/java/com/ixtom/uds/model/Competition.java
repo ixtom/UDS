@@ -148,35 +148,40 @@ public class Competition {
         return votingEnd(rounds);
     }
 
-    public String currentPhase() {
+    public int currentRound() {
+        return Math.min(roundsFinished + 1, rounds);
+    }
+
+    public enum Phase {
+        NOT_STARTED, ANIMATING, VOTING, AWAITING_FINISH, FINISHED
+    }
+
+    public Phase currentPhase() {
         Instant now = Instant.now();
         if (now.isBefore(start)) {
-            return "NOT_STARTED";
+            return Phase.NOT_STARTED;
         }
         if (roundsFinished >= rounds) {
-            return "FINISHED";
+            return Phase.FINISHED;
         }
         int round = roundsFinished + 1;
         if (now.isBefore(votingStart(round))) {
-            return "ANIMATING";
+            return Phase.ANIMATING;
         }
         if (now.isBefore(votingEnd(round))) {
-            return "VOTING";
+            return Phase.VOTING;
         }
-        return "AWAITING_FINISH";
-    }
-
-    public int currentRound() {
-        return Math.min(roundsFinished + 1, rounds);
+        return Phase.AWAITING_FINISH;
     }
 
     public Instant phaseEnd() {
         int round = currentRound();
         return switch (currentPhase()) {
-            case "NOT_STARTED" -> start;
-            case "ANIMATING" -> votingStart(round);
-            case "VOTING" -> votingEnd(round);
-            default -> null;
+            case NOT_STARTED -> start;
+            case ANIMATING -> votingStart(round);
+            case VOTING -> votingEnd(round);
+            case AWAITING_FINISH, FINISHED -> null;
         };
-    }    
+    }
+
 }
