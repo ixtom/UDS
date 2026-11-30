@@ -16,14 +16,11 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ixtom.uds.dto.EditDuelRequest;
-import com.ixtom.uds.dto.NewDuelRequest;
-import com.ixtom.uds.model.Competition;
 import com.ixtom.uds.dto.VoteRequest;
 import com.ixtom.uds.model.Duel;
 import com.ixtom.uds.model.UserAuthPrincipal;
 import com.ixtom.uds.model.UserProfile;
 import com.ixtom.uds.model.Vote;
-import com.ixtom.uds.repository.CompetitionEntryRepository;
 import com.ixtom.uds.repository.DuelRepository;
 import com.ixtom.uds.repository.UserProfileRepository;
 import com.ixtom.uds.repository.VoteRepository;
@@ -43,13 +40,6 @@ public class DuelController {
     private UserProfileRepository userProfileRepo;
     @Autowired 
     private VoteRepository voteRepo;
-
-    // @GetMapping("/upload")
-    // public String getUpload(Model model) {
-    //     model.addAttribute("newduel", new NewDuelRequest(null, null, null, null, null));
-
-    //     return "duel/upload";
-    // }
 
     @GetMapping("/duelpage/{id}")
     public String duelPage(@PathVariable Long id, Model model,  @AuthenticationPrincipal UserAuthPrincipal principal) {
@@ -118,6 +108,10 @@ public class DuelController {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voting is closed");
     }
 
+    if (isOwner(duel, principal)) {
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can't vote on your own duel");
+    }
+    
     UserProfile voter = userProfileRepo.findById(principal.getId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     Vote vote = voteRepo.findByDuelIdAndVoterId(id, voter.getId())
@@ -134,37 +128,6 @@ public class DuelController {
     voteRepo.save(vote);
     return "redirect:/duelpage/" + id;
 }
-
-
-
-    // @PostMapping("/upload")
-    // public String upload(@Valid @ModelAttribute("newduel") NewDuelRequest duelReq, BindingResult bindingResult, Model model) {
-    //     String videoid1 = SocialLink.YOUTUBE_VIDEO.extractId(duelReq.url1());
-    //     String videoid2 = SocialLink.YOUTUBE_VIDEO.extractId(duelReq.url2());
-
-    //     if (videoid1 == null) { // should not happen
-    //         bindingResult.rejectValue("url1", "invalid", "Could not extract YouTube ID");
-    //     }
-
-    //     if (videoid2 == null) {
-    //         bindingResult.rejectValue("url2", "invalid", "Could not extract YouTube ID");
-    //     }
-
-    //     if (bindingResult.hasErrors()) {
-    //         return "duel/upload";
-    //     }
-
-    //     Duel newDuel = new Duel();
-
-    //     newDuel.setVideoid1(videoid1);
-    //     newDuel.setVideoid2(videoid2);
-    //     newDuel.setRoundnum(duelReq.round());
-    //     newDuel.setDescription(duelReq.description());
-    //     newDuel.setDuelBanner(duelReq.duelBanner());
-
-    //     Duel savedDuel = duelRepo.save(newDuel);
-    //     return "redirect:/duelpage/" + savedDuel.getId();
-    // }
 
     @GetMapping("/duel/{id}/edit")
     public String getEditDuel(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal principal, Model model, RedirectAttributes redirect) {
@@ -247,11 +210,10 @@ public class DuelController {
     }
 
     private boolean uploadsClosed(Duel duel) {
-        Competition competition = duel.getCompetition();
-        if (competition == null || duel.getRoundnum() == null) {
+        if (duel.getStartDate() == null) {
             return false;
         }
-        return !Instant.now().isBefore(competition.votingStart(duel.getRoundnum()));
+        return !Instant.now().isBefore(duel.getStartDate());
     }
 
     private boolean isOwner(Duel duel, UserAuthPrincipal principal) {

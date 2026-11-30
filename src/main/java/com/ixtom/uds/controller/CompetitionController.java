@@ -1,7 +1,6 @@
 package com.ixtom.uds.controller;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -120,7 +119,8 @@ public class CompetitionController {
         model.addAttribute("competition", competition);
         model.addAttribute("duels", duelRepo.findByCompetitionIdOrderByRoundnum(id));
         model.addAttribute("matchups", matchupRepo.findByCompetitionId(id));
-
+        model.addAttribute("leaderboard", competitionEntryRepo.findByCompetitionIdOrderByScoreDescDuelistNameAsc(id));
+        
         return "competition/manage";
     }
 
@@ -206,9 +206,13 @@ public class CompetitionController {
     @PostMapping("/admin/competitions/{id}/matchups")
     public String generateMatchups(@PathVariable Long id, RedirectAttributes redirect) {
         Competition competition = getCompetitionOrThrow(id);
-        int round = duelRepo.findLatestRound(id) + 1;
-        if (!competition.started()) {
-            redirect.addFlashAttribute("error", "The competition hasn't started yet.");
+        int round = competition.getRoundsFinished() + 1;
+        if (Instant.now().isBefore(competition.roundStart(round))) {
+            redirect.addFlashAttribute("error", "This round hasn't started yet.");
+            return "redirect:/admin/competitions/" + id;
+        }
+        if (duelRepo.findLatestRound(id) >= round) {
+            redirect.addFlashAttribute("error", "Duels for this round already exist.");
             return "redirect:/admin/competitions/" + id;
         }
         if (round > competition.getRounds()) {
@@ -251,9 +255,13 @@ public class CompetitionController {
     @PostMapping("/admin/competitions/{id}/duels")
     public String createDuels(@PathVariable Long id, RedirectAttributes redirect) {
         Competition competition = getCompetitionOrThrow(id);
-        int round = duelRepo.findLatestRound(id) + 1;
-        if (!competition.started()) {
-            redirect.addFlashAttribute("error", "The competition hasn't started yet.");
+        int round = competition.getRoundsFinished() + 1;
+        if (Instant.now().isBefore(competition.roundStart(round))) {
+            redirect.addFlashAttribute("error", "This round hasn't started yet.");
+            return "redirect:/admin/competitions/" + id;
+        }
+        if (duelRepo.findLatestRound(id) >= round) {
+            redirect.addFlashAttribute("error", "Duels for this round already exist.");
             return "redirect:/admin/competitions/" + id;
         }
         if (round > competition.getRounds()) {
@@ -269,14 +277,68 @@ public class CompetitionController {
 
         for (Matchup matchup : matchups) {
             Duel duel = new Duel(competition, round, matchup.getDuelist1(), matchup.getDuelist2());
-            Instant now = Instant.now();
-            duel.setStartDate(now);
-            duel.setEndDate(now.plus(30, ChronoUnit.DAYS));
+            duel.setStartDate(competition.votingStart(round));
+            duel.setEndDate(competition.votingEnd(round));
             duelRepo.save(duel);
         }
         matchupRepo.deleteByCompetitionId(id);
 
+        return "redirect:/admin/competitions/" + id; 
+    }
+
+    @Transactional
+    @PostMapping("/admin/competitions/{id}/finish")
+    public String finishRound(@PathVariable Long id, RedirectAttributes redirect) {
+        Competition competition = getCompetitionOrThrow(id);
+        int round = competition.getRoundsFinished() + 1;
+
+        if (round > competition.getRounds()) {
+            redirect.addFlashAttribute("error", "All rounds are finished.");
+            return "redirect:/admin/competitions/" + id;
+        }
+        if (Instant.now().isBefore(competition.votingEnd(round))) {
+            redirect.addFlashAttribute("error", "Voting for this round has not ended yet.");
+            return "redirect:/admin/competitions/" + id;
+        }
+
+        List<Duel> duels = duelRepo.findByCompetitionIdAndRoundnum(id, round);
+        if (duels.isEmpty()) {
+            redirect.addFlashAttribute("error", "No duels were created for this round.");
+            return "redirect:/admin/competitions/" + id;
+        }
+
+        for (Duel duel : duels) {
+            duelScoringService.finalizeDuelIfEnded(duel);
+        }
+        if (round >= 2) {
+            eliminateBottomHalf(competition);
+        }
+
+        competition.setRoundsFinished(round);
+        competitionRepo.save(competition);
+
         return "redirect:/admin/competitions/" + id;
+    }
+
+    private void eliminateBottomHalf(Competition competition) {
+        List<CompetitionEntry> alive = new ArrayList<>();
+        for (CompetitionEntry e : competitionEntryRepo.findByCompetitionIdOrderByScoreDescDuelistNameAsc(competition.getId())) {
+            if (!e.isEliminated()) {
+                alive.add(e);
+            }
+        }
+        if (alive.size() < 2) {
+            return;
+        }
+        int keep = alive.size() / 2;
+        int cutoffScore = alive.get(keep - 1).getScore();
+
+        for (CompetitionEntry e : alive) {
+            if (e.getScore() < cutoffScore) {
+                e.setEliminated(true);
+                competitionEntryRepo.save(e);
+            }
+        }
     }
     
     

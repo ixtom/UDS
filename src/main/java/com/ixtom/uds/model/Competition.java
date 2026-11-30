@@ -28,6 +28,9 @@ public class Competition {
 
     private int rounds;
 
+    @Column(columnDefinition = "integer default 0")
+    private int roundsFinished = 0;
+
     @Column(columnDefinition = "integer default 28")
     private int animationDays = 28;
 
@@ -82,6 +85,14 @@ public class Competition {
 
     public void setRounds(int rounds) {
         this.rounds = rounds;
+    }
+
+    public int getRoundsFinished() {
+        return roundsFinished;
+    }
+
+    public void setRoundsFinished(int roundsFinished) {
+        this.roundsFinished = roundsFinished;
     }
 
     public int getAnimationDays() {

@@ -19,14 +19,34 @@
         <time class="convert-to-local-date-and-time" th:datetime="${competition.start}"></time>
     </p>
     <p>Rounds: <span th:text="${competition.rounds}"></span></p>
+    <p>Rounds finished: <span th:text="${competition.roundsFinished}"></span> of <span th:text="${competition.rounds}"></span></p>
     <p>Max participants: <span th:text="${competition.getMaxParticipants()}"></span></p>
 
-    <h4 class="mt-4">Participants (<span th:text="${#lists.size(competition.participants)}"></span>)</h4>
-    <p class="text-muted" th:if="${competition.participants.isEmpty()}">Nobody has joined yet.</p>
-    <ul>
-        <li th:each="p : ${competition.participants}" th:text="${p.duelist.name} + ' (' + ${p.duelist.owner.username} + ')'"></li>
-    </ul>
-
+    <h4 class="mt-4">Players (<span th:text="${#lists.size(leaderboard)}"></span>)</h4>
+    <p class="text-muted" th:if="${leaderboard.isEmpty()}">Nobody has joined yet.</p>
+    <table class="table table-sm" th:unless="${leaderboard.isEmpty()}">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Duelist</th>
+                <th>Points</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="e, stat : ${leaderboard}" th:classappend="${e.eliminated} ? 'text-muted'">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${e.duelist.name} + ' (' + ${e.duelist.owner.username} + ')'"></td>
+                <td th:text="${e.score}"></td>
+                <td th:text="${e.eliminated ? 'Eliminated' : 'In'}"></td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <form th:action="@{/admin/competitions/{id}/finish(id=${competition.id})}" method="post" class="d-inline"
+        onsubmit="return confirm('Finish the round and eliminate players? This cannot be undone.');">
+        <button type="submit" class="btn btn-danger mb-2">Finish round</button>
+    </form>
     <h4 class="mt-4">Draft matchups (<span th:text="${#lists.size(matchups)}"></span>)</h4>
     <form th:action="@{/admin/competitions/{id}/matchups(id=${competition.id})}" method="post" class="d-inline">
         <button type="submit" class="btn btn-primary mb-2">Generate matchups</button>

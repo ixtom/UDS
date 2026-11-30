@@ -22,6 +22,10 @@
         <span th:text="${competition.votingDays}"></span> days voting</p>
     <p>Ends: <time class="convert-to-local-date-and-time" th:datetime="${competition.competitionEnd()}"></time></p>
     <p>Max participants: <span th:text="${competition.maxParticipants}"></span></p>
+    <p>Rounds finished: <span th:text="${competition.roundsFinished}"></span> of <span th:text="${competition.rounds}"></span></p>
+    <p th:if="${competition.roundsFinished >= competition.rounds and !leaderboard.isEmpty()}">
+        Winner: <strong th:text="${leaderboard[0].duelist.name}"></strong>
+    </p>
 
     <a th:if="${canJoin}" th:href="@{/competitions/{id}/join(id=${competition.id})}" class="btn btn-primary">Join</a>
 
@@ -29,13 +33,7 @@
         <button type="submit" class="btn btn-primary">Leave</button>
     </form>
 
-    <h4 class="mt-4">Participants (<span th:text="${#lists.size(competition.participants)}"></span>)</h4>
-    <p class="text-muted" th:if="${competition.participants.isEmpty()}">Nobody has joined yet.</p>
-    <ul>
-        <li th:each="p : ${competition.participants}" th:text="${p.duelist.name} + ' (' + ${p.duelist.owner.username} + ')'"></li>
-    </ul>
-
-    <h4 class="mt-4">Leaderboard</h4>
+    <h4 class="mt-4">Players (<span th:text="${#lists.size(leaderboard)}"></span>)</h4>
     <p class="text-muted" th:if="${leaderboard.isEmpty()}">Nobody has joined yet.</p>
     <table class="table table-sm" th:unless="${leaderboard.isEmpty()}">
         <thead>
@@ -43,6 +41,7 @@
                 <th>#</th>
                 <th>Duelist</th>
                 <th>Points</th>
+                <th>Status</th>
             </tr>
         </thead>
         <tbody>
@@ -50,6 +49,7 @@
                 <td th:text="${stat.count}"></td>
                 <td th:text="${e.duelist.name} + ' (' + ${e.duelist.owner.username} + ')'"></td>
                 <td th:text="${e.score}"></td>
+                <td th:text="${e.eliminated ? 'Eliminated' : 'In'}"></td>
             </tr>
         </tbody>
     </table>
