@@ -14,19 +14,47 @@
     <div class="alert alert-danger mt-3" th:if="${error}" th:text="${error}"></div>
 
     <h2 class="mt-3" th:text="${competition.title}"></h2>
-    <p>
-        <span th:text="${competition.started() ? 'Started: ' : 'Starts: '}"></span>
-        <time class="convert-to-local-date-and-time" th:datetime="${competition.start}"></time>
-    </p>
+    <div class="alert alert-info">
+        <strong th:switch="${competition.currentPhase().name()}">
+            <span th:case="'NOT_STARTED'">Starts soon</span>
+            <span th:case="'ANIMATING'">Round <span th:text="${competition.currentRound()}"></span>: animating</span>
+            <span th:case="'VOTING'">Round <span th:text="${competition.currentRound()}"></span>: voting</span>
+            <span th:case="'AWAITING_FINISH'">Round <span th:text="${competition.currentRound()}"></span>: voting has ended, results pending</span>
+            <span th:case="'FINISHED'">Competition finished</span>
+        </strong>
+        <span th:if="${competition.phaseEnd() != null}">
+            &middot; ends in <span id="countdown" th:attr="data-end=${competition.phaseEnd()}"></span>
+        </span>
+    </div>    
     <p>Rounds: <span th:text="${competition.rounds}"></span></p>
+    <p>Rounds finished: <span th:text="${competition.roundsFinished}"></span> of <span th:text="${competition.rounds}"></span></p>
     <p>Max participants: <span th:text="${competition.getMaxParticipants()}"></span></p>
 
-    <h4 class="mt-4">Participants (<span th:text="${#lists.size(competition.participants)}"></span>)</h4>
-    <p class="text-muted" th:if="${competition.participants.isEmpty()}">Nobody has joined yet.</p>
-    <ul>
-        <li th:each="p : ${competition.participants}" th:text="${p.duelist.name} + ' (' + ${p.duelist.owner.username} + ')'"></li>
-    </ul>
+    <h4 class="mt-4">Players (<span th:text="${#lists.size(leaderboard)}"></span>)</h4>
+    <p class="text-muted" th:if="${leaderboard.isEmpty()}">Nobody has joined yet.</p>
+    <table class="table table-sm" th:unless="${leaderboard.isEmpty()}">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Duelist</th>
+                <th>Points</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="e, stat : ${leaderboard}" th:classappend="${e.eliminated} ? 'text-muted'">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${e.duelist.name} + ' (' + ${e.duelist.owner.username} + ')'"></td>
+                <td th:text="${e.score}"></td>
+                <td th:text="${e.eliminated ? 'Eliminated' : 'In'}"></td>
+            </tr>
+        </tbody>
+    </table>
 
+    <form th:action="@{/admin/competitions/{id}/finish(id=${competition.id})}" method="post" class="d-inline"
+        onsubmit="return confirm('Finish the round and eliminate players? This cannot be undone.');">
+        <button type="submit" class="btn btn-danger mb-2">Finish round</button>
+    </form>
     <h4 class="mt-4">Draft matchups (<span th:text="${#lists.size(matchups)}"></span>)</h4>
     <form th:action="@{/admin/competitions/{id}/matchups(id=${competition.id})}" method="post" class="d-inline">
         <button type="submit" class="btn btn-primary mb-2">Generate matchups</button>

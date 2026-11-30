@@ -28,6 +28,9 @@ public class Competition {
 
     private int rounds;
 
+    @Column(columnDefinition = "integer default 0")
+    private int roundsFinished = 0;
+
     @Column(columnDefinition = "integer default 28")
     private int animationDays = 28;
 
@@ -84,6 +87,14 @@ public class Competition {
         this.rounds = rounds;
     }
 
+    public int getRoundsFinished() {
+        return roundsFinished;
+    }
+
+    public void setRoundsFinished(int roundsFinished) {
+        this.roundsFinished = roundsFinished;
+    }
+
     public int getAnimationDays() {
         return animationDays;
     }
@@ -136,4 +147,41 @@ public class Competition {
     public Instant competitionEnd() {
         return votingEnd(rounds);
     }
+
+    public int currentRound() {
+        return Math.min(roundsFinished + 1, rounds);
+    }
+
+    public enum Phase {
+        NOT_STARTED, ANIMATING, VOTING, AWAITING_FINISH, FINISHED
+    }
+
+    public Phase currentPhase() {
+        Instant now = Instant.now();
+        if (now.isBefore(start)) {
+            return Phase.NOT_STARTED;
+        }
+        if (roundsFinished >= rounds) {
+            return Phase.FINISHED;
+        }
+        int round = roundsFinished + 1;
+        if (now.isBefore(votingStart(round))) {
+            return Phase.ANIMATING;
+        }
+        if (now.isBefore(votingEnd(round))) {
+            return Phase.VOTING;
+        }
+        return Phase.AWAITING_FINISH;
+    }
+
+    public Instant phaseEnd() {
+        int round = currentRound();
+        return switch (currentPhase()) {
+            case NOT_STARTED -> start;
+            case ANIMATING -> votingStart(round);
+            case VOTING -> votingEnd(round);
+            case AWAITING_FINISH, FINISHED -> null;
+        };
+    }
+
 }

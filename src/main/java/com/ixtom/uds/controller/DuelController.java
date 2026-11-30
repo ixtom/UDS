@@ -13,15 +13,14 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ixtom.uds.dto.EditDuelRequest;
-import com.ixtom.uds.dto.NewDuelRequest;
 import com.ixtom.uds.dto.VoteRequest;
 import com.ixtom.uds.model.Duel;
 import com.ixtom.uds.model.UserAuthPrincipal;
 import com.ixtom.uds.model.UserProfile;
 import com.ixtom.uds.model.Vote;
-import com.ixtom.uds.repository.CompetitionEntryRepository;
 import com.ixtom.uds.repository.DuelRepository;
 import com.ixtom.uds.repository.UserProfileRepository;
 import com.ixtom.uds.repository.VoteRepository;
@@ -42,13 +41,6 @@ public class DuelController {
     @Autowired 
     private VoteRepository voteRepo;
 
-    // @GetMapping("/upload")
-    // public String getUpload(Model model) {
-    //     model.addAttribute("newduel", new NewDuelRequest(null, null, null, null, null));
-
-    //     return "duel/upload";
-    // }
-
     @GetMapping("/duelpage/{id}")
     public String duelPage(@PathVariable Long id, Model model,  @AuthenticationPrincipal UserAuthPrincipal principal) {
         Duel duel = getDuel(id);
@@ -57,6 +49,15 @@ public class DuelController {
         model.addAttribute("duel", duel);
         model.addAttribute("isLoggedIn", principal != null);
         model.addAttribute("isVotingOpen", isVotingOpen(duel));
+
+        boolean released = duel.getCompetition() == null || uploadsClosed(duel);
+        boolean isOwner = isOwner(duel, principal);
+        boolean isAdmin = principal != null && principal.hasRole("ADMIN");
+
+        model.addAttribute("showVideos", released || isOwner || isAdmin);
+        model.addAttribute("canEdit", isOwner && !released);
+        model.addAttribute("released", released);
+
 
         Vote vote = null;
         if (principal != null) {
@@ -68,28 +69,28 @@ public class DuelController {
         model.addAttribute("voteRequest", vote == null
         ? new VoteRequest(null, null, null, null, null)
         : new VoteRequest(
-                vote.getCat1winner(),
-                vote.getCat2winner(),
-                vote.getCat3winner(),
-                vote.getCat4winner(),
-                vote.getCat5winner()));
+                vote.getStoryWinner(),
+                vote.getAnimationWinner(),
+                vote.getCompletenessWinner(),
+                vote.getArtWinner(),
+                vote.getEntertainmentWinner()));
         Long d1Id = duel.getDuelist1() != null ? duel.getDuelist1().getId() : null;
         Long d2Id = duel.getDuelist2() != null ? duel.getDuelist2().getId() : null;
 
-        model.addAttribute("d1Cat1Votes", d1Id != null ? voteRepo.countByDuelIdAndCat1winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat1Votes", d2Id != null ? voteRepo.countByDuelIdAndCat1winner(id, d2Id) : 0);
+        model.addAttribute("d1StoryVotes", d1Id != null ? voteRepo.countByDuelIdAndStoryWinner(id, d1Id) : 0);
+        model.addAttribute("d2StoryVotes", d2Id != null ? voteRepo.countByDuelIdAndStoryWinner(id, d2Id) : 0);
 
-        model.addAttribute("d1Cat2Votes", d1Id != null ? voteRepo.countByDuelIdAndCat2winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat2Votes", d2Id != null ? voteRepo.countByDuelIdAndCat2winner(id, d2Id) : 0);
+        model.addAttribute("d1AnimationVotes", d1Id != null ? voteRepo.countByDuelIdAndAnimationWinner(id, d1Id) : 0);
+        model.addAttribute("d2AnimationVotes", d2Id != null ? voteRepo.countByDuelIdAndAnimationWinner(id, d2Id) : 0);
 
-        model.addAttribute("d1Cat3Votes", d1Id != null ? voteRepo.countByDuelIdAndCat3winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat3Votes", d2Id != null ? voteRepo.countByDuelIdAndCat3winner(id, d2Id) : 0);
+        model.addAttribute("d1CompletenessVotes", d1Id != null ? voteRepo.countByDuelIdAndCompletenessWinner(id, d1Id) : 0);
+        model.addAttribute("d2CompletenessVotes", d2Id != null ? voteRepo.countByDuelIdAndCompletenessWinner(id, d2Id) : 0);
 
-        model.addAttribute("d1Cat4Votes", d1Id != null ? voteRepo.countByDuelIdAndCat4winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat4Votes", d2Id != null ? voteRepo.countByDuelIdAndCat4winner(id, d2Id) : 0);
+        model.addAttribute("d1ArtVotes", d1Id != null ? voteRepo.countByDuelIdAndArtWinner(id, d1Id) : 0);
+        model.addAttribute("d2ArtVotes", d2Id != null ? voteRepo.countByDuelIdAndArtWinner(id, d2Id) : 0);
 
-        model.addAttribute("d1Cat5Votes", d1Id != null ? voteRepo.countByDuelIdAndCat5winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat5Votes", d2Id != null ? voteRepo.countByDuelIdAndCat5winner(id, d2Id) : 0);
+        model.addAttribute("d1EntertainmentVotes", d1Id != null ? voteRepo.countByDuelIdAndEntertainmentWinner(id, d1Id) : 0);
+        model.addAttribute("d2EntertainmentVotes", d2Id != null ? voteRepo.countByDuelIdAndEntertainmentWinner(id, d2Id) : 0);
 
         return "duel/view";
     }
@@ -107,6 +108,10 @@ public class DuelController {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voting is closed");
     }
 
+    if (isOwner(duel, principal)) {
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can't vote on your own duel");
+    }
+    
     UserProfile voter = userProfileRepo.findById(principal.getId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     Vote vote = voteRepo.findByDuelIdAndVoterId(id, voter.getId())
@@ -114,49 +119,18 @@ public class DuelController {
 
     vote.setVoter(voter);
     vote.setDuel(duel);
-    vote.setCat1winner(voteRequest.cat1winner());
-    vote.setCat2winner(voteRequest.cat2winner());
-    vote.setCat3winner(voteRequest.cat3winner());
-    vote.setCat4winner(voteRequest.cat4winner());
-    vote.setCat5winner(voteRequest.cat5winner());
+    vote.setStoryWinner(voteRequest.storyWinner());
+    vote.setAnimationWinner(voteRequest.animationWinner());
+    vote.setCompletenessWinner(voteRequest.completenessWinner());
+    vote.setArtWinner(voteRequest.artWinner());
+    vote.setEntertainmentWinner(voteRequest.entertainmentWinner());
 
     voteRepo.save(vote);
     return "redirect:/duelpage/" + id;
 }
 
-
-
-    // @PostMapping("/upload")
-    // public String upload(@Valid @ModelAttribute("newduel") NewDuelRequest duelReq, BindingResult bindingResult, Model model) {
-    //     String videoid1 = SocialLink.YOUTUBE_VIDEO.extractId(duelReq.url1());
-    //     String videoid2 = SocialLink.YOUTUBE_VIDEO.extractId(duelReq.url2());
-
-    //     if (videoid1 == null) { // should not happen
-    //         bindingResult.rejectValue("url1", "invalid", "Could not extract YouTube ID");
-    //     }
-
-    //     if (videoid2 == null) {
-    //         bindingResult.rejectValue("url2", "invalid", "Could not extract YouTube ID");
-    //     }
-
-    //     if (bindingResult.hasErrors()) {
-    //         return "duel/upload";
-    //     }
-
-    //     Duel newDuel = new Duel();
-
-    //     newDuel.setVideoid1(videoid1);
-    //     newDuel.setVideoid2(videoid2);
-    //     newDuel.setRoundnum(duelReq.round());
-    //     newDuel.setDescription(duelReq.description());
-    //     newDuel.setDuelBanner(duelReq.duelBanner());
-
-    //     Duel savedDuel = duelRepo.save(newDuel);
-    //     return "redirect:/duelpage/" + savedDuel.getId();
-    // }
-
     @GetMapping("/duel/{id}/edit")
-    public String getEditDuel(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal principal, Model model) {
+    public String getEditDuel(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal principal, Model model, RedirectAttributes redirect) {
         Duel duel = getDuel(id);
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -169,6 +143,11 @@ public class DuelController {
             leftSide = false;
         } else {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+
+        if (uploadsClosed(duel)) {
+            redirect.addFlashAttribute("error", "Uploads for this round are closed.");
+            return "redirect:/duelpage/" + id;
         }
 
         String video = leftSide ? duel.getVideoid1() : duel.getVideoid2();
@@ -183,7 +162,7 @@ public class DuelController {
     }
 
     @PostMapping("/duel/{id}/edit")
-    public String editDuel(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal principal, @Valid @ModelAttribute EditDuelRequest req, BindingResult bindingResult) {
+    public String editDuel(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal principal, @Valid @ModelAttribute EditDuelRequest req, BindingResult bindingResult, RedirectAttributes redirect) {
         Duel duel = getDuel(id);
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -196,6 +175,11 @@ public class DuelController {
             leftSide = false;
         } else {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        
+        if (uploadsClosed(duel)) {
+            redirect.addFlashAttribute("error", "Uploads for this round are closed.");
+            return "redirect:/duelpage/" + id;
         }
 
         if (bindingResult.hasErrors()) {
@@ -224,7 +208,23 @@ public class DuelController {
     private Duel getDuel(Long id) {
         return duelRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
-    
+
+    private boolean uploadsClosed(Duel duel) {
+        if (duel.getStartDate() == null) {
+            return false;
+        }
+        return !Instant.now().isBefore(duel.getStartDate());
+    }
+
+    private boolean isOwner(Duel duel, UserAuthPrincipal principal) {
+        if (principal == null) {
+            return false;
+        }
+        Long me = principal.getId();
+        return (duel.getUser1() != null && duel.getUser1().getId().equals(me))
+            || (duel.getUser2() != null && duel.getUser2().getId().equals(me));
+    }
+
     private boolean isVotingOpen(Duel duel){
         if(duel == null){
             return false;

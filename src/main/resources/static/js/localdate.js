@@ -18,3 +18,24 @@ formatAll(".convert-to-local-date-and-time", {
     hour: "numeric",
     minute: "2-digit",
 });
+
+const countdown = document.getElementById("countdown");
+if (countdown) {
+    const end = new Date(countdown.dataset.end).getTime();
+
+    function tick() {
+        const ms = end - Date.now();
+        if (ms <= 0) {
+            countdown.textContent = "0s (refresh the page)";
+            return;
+        }
+        const s = Math.floor(ms / 1000);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        countdown.textContent = d + "d " + h + "h " + m + "m " + (s % 60) + "s";
+    }
+
+    tick();
+    setInterval(tick, 1000);
+}

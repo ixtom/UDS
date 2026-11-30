@@ -9,6 +9,7 @@
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
     <main>
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
         <header>
             <h1 th:text="${duel.defaultTitle}">Duel Title</h1>
         </header>
@@ -33,20 +34,25 @@
             </article>
         </section>
 
-        <section class="animations" th:if="${!#strings.isEmpty(duel.videoid1) or !#strings.isEmpty(duel.videoid2)}">
+        <section class="animations" th:if="${showVideos and (!#strings.isEmpty(duel.videoid1) or !#strings.isEmpty(duel.videoid2))}">
             <h2>Animations</h2>
             <iframe th:if="${!#strings.isEmpty(duel.videoid1)}" width="420" height="345"
                     th:src="|https://www.youtube-nocookie.com/embed/${duel.videoid1}|"></iframe>
             <iframe th:if="${!#strings.isEmpty(duel.videoid2)}" width="420" height="345"
                     th:src="|https://www.youtube-nocookie.com/embed/${duel.videoid2}|"></iframe>
         </section>
+        <section th:if="${!showVideos}">
+            <p class="text-muted">Animations are hidden until voting opens.</p>
+        </section>
+
+        <a th:if="${canEdit}" th:href="@{/duel/{id}/edit(id=${duel.id})}" class="btn btn-primary">Upload or change my video</a>
         <section class="voting">            
             <div th:if="${isLoggedIn && isVotingOpen}">
                 <form th:action="@{/duelpage/{id}(id=${duel.id})}"
                     th:object="${voteRequest}" method="post">
                     <div>
-                        <label for="cat1winner">Story</label>
-                        <select th:field="*{cat1winner}">
+                        <label for="storyWinner">Story</label>
+                        <select th:field="*{storyWinner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
                                     th:text="${duel.duelist1?.name}"></option>
@@ -57,8 +63,8 @@
                     </div>
 
                     <div>
-                        <label for="cat2winner">Fundamental Animation</label>
-                        <select th:field="*{cat2winner}">
+                        <label for="animationWinner">Fundamental Animation</label>
+                        <select th:field="*{animationWinner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
                                     th:text="${duel.duelist1?.name}"></option>
@@ -69,8 +75,8 @@
                     </div>
 
                     <div>
-                        <label for="cat3winner">Completeness</label>
-                        <select th:field="*{cat3winner}">
+                        <label for="completenessWinner">Completeness</label>
+                        <select th:field="*{completenessWinner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
                                     th:text="${duel.duelist1?.name}"></option>
@@ -81,8 +87,8 @@
                     </div>
 
                     <div>
-                        <label for="cat4winner">Art Direction</label>
-                        <select th:field="*{cat4winner}">
+                        <label for="artWinner">Art Direction</label>
+                        <select th:field="*{artWinner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
                                     th:text="${duel.duelist1?.name}"></option>
@@ -93,8 +99,8 @@
                     </div>
 
                     <div>
-                        <label for="cat5winner">Overall Entertainment</label>
-                        <select th:field="*{cat5winner}">
+                        <label for="entertainmentWinner">Overall Entertainment</label>
+                        <select th:field="*{entertainmentWinner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
                                     th:text="${duel.duelist1?.name}"></option>
@@ -106,12 +112,41 @@
                     <button type="submit">Vote</button>
                 </form>
             </div>
-            <p th:if="${!isLoggedIn}">
+            <p th:if="${!isLoggedIn && isVotingOpen}">
                 <a th:href="@{/login}">Log in to vote</a>
             </p>
-            <p th:if="${isLoggedIn && !isVotingOpen}">
+            <p th:if="${isLoggedIn && !isVotingOpen && released}">
                 Voting has ended.
             </p>
+            <p th:if="${!released}">
+                Voting opens after the animation phase.
+            </p>
+        </section>
+        <section class="results" th:if="${released and !isVotingOpen}">
+            <h2>Results</h2>
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th th:text="${duel.duelist1?.name}"></th>
+                        <th th:text="${duel.duelist2?.name}"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Story</td><td th:text="${d1StoryVotes}"></td><td th:text="${d2StoryVotes}"></td></tr>
+                    <tr><td>Fundamental Animation</td><td th:text="${d1AnimationVotes}"></td><td th:text="${d2AnimationVotes}"></td></tr>
+                    <tr><td>Completeness</td><td th:text="${d1CompletenessVotes}"></td><td th:text="${d2CompletenessVotes}"></td></tr>
+                    <tr><td>Art Direction</td><td th:text="${d1ArtVotes}"></td><td th:text="${d2ArtVotes}"></td></tr>
+                    <tr><td>Overall Entertainment</td><td th:text="${d1EntertainmentVotes}"></td><td th:text="${d2EntertainmentVotes}"></td></tr>
+                </tbody>
+            </table>
+
+            <div th:with="w1=${(d1StoryVotes > d2StoryVotes ? 1 : 0) + (d1AnimationVotes > d2AnimationVotes ? 1 : 0) + (d1CompletenessVotes > d2CompletenessVotes ? 1 : 0) + (d1ArtVotes > d2ArtVotes ? 1 : 0) + (d1EntertainmentVotes > d2EntertainmentVotes ? 1 : 0)},
+                        w2=${(d2StoryVotes > d1StoryVotes ? 1 : 0) + (d2AnimationVotes > d1AnimationVotes ? 1 : 0) + (d2CompletenessVotes > d1CompletenessVotes ? 1 : 0) + (d2ArtVotes > d1ArtVotes ? 1 : 0) + (d2EntertainmentVotes > d1EntertainmentVotes ? 1 : 0)}">
+                <p th:if="${w1 > w2}">Winner: <strong th:text="${duel.duelist1.name}"></strong> (<span th:text="${w1}"></span> to <span th:text="${w2}"></span>)</p>
+                <p th:if="${w2 > w1}">Winner: <strong th:text="${duel.duelist2.name}"></strong> (<span th:text="${w2}"></span> to <span th:text="${w1}"></span>)</p>
+                <p th:if="${w1 == w2}">Draw</p>
+            </div>
         </section>
     </main>
 </body>
