@@ -14,10 +14,18 @@
     <div class="alert alert-danger mt-3" th:if="${error}" th:text="${error}"></div>
 
     <h2 class="mt-3" th:text="${competition.title}"></h2>
-    <p>
-        <span th:text="${competition.started() ? 'Started: ' : 'Starts: '}"></span>
-        <time class="convert-to-local-date-and-time" th:datetime="${competition.start}"></time>
-    </p>
+    <div class="alert alert-info">
+        <strong th:switch="${competition.currentPhase()}">
+            <span th:case="'NOT_STARTED'">Starts soon</span>
+            <span th:case="'ANIMATING'">Round <span th:text="${competition.currentRound()}"></span>: animating</span>
+            <span th:case="'VOTING'">Round <span th:text="${competition.currentRound()}"></span>: voting</span>
+            <span th:case="'AWAITING_FINISH'">Round <span th:text="${competition.currentRound()}"></span>: voting has ended, results pending</span>
+            <span th:case="'FINISHED'">Competition finished</span>
+        </strong>
+        <span th:if="${competition.phaseEnd() != null}">
+            &middot; ends in <span id="countdown" th:attr="data-end=${competition.phaseEnd()}"></span>
+        </span>
+    </div>    
     <p>Rounds: <span th:text="${competition.rounds}"></span></p>
     <p>Rounds finished: <span th:text="${competition.roundsFinished}"></span> of <span th:text="${competition.rounds}"></span></p>
     <p>Max participants: <span th:text="${competition.getMaxParticipants()}"></span></p>
@@ -42,7 +50,7 @@
             </tr>
         </tbody>
     </table>
-    
+
     <form th:action="@{/admin/competitions/{id}/finish(id=${competition.id})}" method="post" class="d-inline"
         onsubmit="return confirm('Finish the round and eliminate players? This cannot be undone.');">
         <button type="submit" class="btn btn-danger mb-2">Finish round</button>

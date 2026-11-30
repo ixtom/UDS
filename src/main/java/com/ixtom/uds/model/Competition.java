@@ -147,4 +147,36 @@ public class Competition {
     public Instant competitionEnd() {
         return votingEnd(rounds);
     }
+
+    public String currentPhase() {
+        Instant now = Instant.now();
+        if (now.isBefore(start)) {
+            return "NOT_STARTED";
+        }
+        if (roundsFinished >= rounds) {
+            return "FINISHED";
+        }
+        int round = roundsFinished + 1;
+        if (now.isBefore(votingStart(round))) {
+            return "ANIMATING";
+        }
+        if (now.isBefore(votingEnd(round))) {
+            return "VOTING";
+        }
+        return "AWAITING_FINISH";
+    }
+
+    public int currentRound() {
+        return Math.min(roundsFinished + 1, rounds);
+    }
+
+    public Instant phaseEnd() {
+        int round = currentRound();
+        return switch (currentPhase()) {
+            case "NOT_STARTED" -> start;
+            case "ANIMATING" -> votingStart(round);
+            case "VOTING" -> votingEnd(round);
+            default -> null;
+        };
+    }    
 }
