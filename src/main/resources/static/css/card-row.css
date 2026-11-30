@@ -1,0 +1,50 @@
+/* Define globally */
+:root {
+  --carbon: #DCE6F7;
+  --magule-blue: #0083FF;
+  --blood-red: #F10026;
+  --caution-yellow: #ffe300;
+  --fury: #032349;
+}
+
+#card-element {
+    border-radius: 19px;
+    border: 2px solid var(--carbon, #DCE6F7);
+    background: #000;
+    box-shadow: 0 1px 6px 0 rgba(0, 0, 0, 0.11);
+    width: 200px;
+    height: 150px;
+}
+
+.card-row { position: relative; padding: 1rem; }
+
+.card-track { display: flex; overflow: hidden; }
+.card-track .card { flex: 0 0 18rem; width: 18rem; margin: 0 .5rem 0 0; }
+
+.row-arrow {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+    width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.92); color: #212529; font-size: 1.5rem; line-height: 1;
+    box-shadow: 0 2px 8px rgba(0,0,0,.4);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity .2s;
+}
+.row-arrow.prev { left: 1.5rem; }
+.row-arrow.next { right: 1.5rem; }
+.card-row:hover .row-arrow,
+.row-arrow:focus { opacity: 1; }
+.row-arrow:hover { background: #fff; }
+.row-arrow.is-hidden { visibility: hidden; }
+
+.no-scrollbar {
+  overflow: auto; /* Keeps the element scrollable */
+  scrollbar-width: none; /* Firefox, Chrome, and Edge */
+  -ms-overflow-style: none; /* Legacy IE and Edge */
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none; /* Safari and older WebKit browsers */
+}
+
+@media (hover: none) { .row-arrow { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .row-arrow { transition: none; } }

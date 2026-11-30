@@ -4,11 +4,41 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>UDS | Home</title>
+    <link rel="stylesheet" href="/css/card-row.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/css/bootstrap.min.css">
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
+    <div class="card-row pl-2 pr-0" id="cardRow">
+  <button class="row-arrow prev is-hidden" id="prevBtn" type="button" aria-label="Previous cards">&#8249;</button>
 
+  <div class="card-track" id="cardTrack">
+    <div th:each="duel: ${duels}">
+        <div class="card text-white mb-3 " id="card-element">
+        <div class="card-body p-3 no-scrollbar">
+
+            <div id="component" class="">
+            <div class="col justify-content-between px-0">
+                <div class="px-1 bg-warning" style="width: 100%;color: black;">
+                    <p class="fw-normal"style="font-size:12px" th:if="${duel.competition}" th:text="${duel.competition?.title}"></p>
+                    <p class="fw-normal"style="font-size:12px"><th:block th:unless="${duel.competition}">free for all</th:block></p>
+                </div>
+                <h5 class="card-title" style="font-size:16px;font-weight: 700;" th:text="${duel.getDefaultTitle}"></h5>
+                <p class="text-light mb-0" style="font-size: 12px;font-style: normal;font-weight: 400;line-height: 101%;">
+                        <span th:text="${duel.user1?.username}"></span>
+                        <br>
+                        <span th:text="${duel.user2?.username}"></span>
+                </p>
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+    </div>
+
+    <button class="row-arrow next" id="nextBtn" type="button" aria-label="Next cards">&#8250;</button>
+    </div>
+    
     <main class="container">
         <div class="card shadow-sm">
             <div class="card-header font-weight-bold">Duels</div>
@@ -20,5 +50,48 @@
             </div>
         </div>
     </main>
+
+    <script>
+    (function () {
+    var MIN_PEEK = 64; // px of the next card that must stay visible
+
+    var row = document.getElementById('cardRow');
+    var track = document.getElementById('cardTrack');
+    var prev = document.getElementById('prevBtn');
+    var next = document.getElementById('nextBtn');
+    var perView = 1;
+
+    function step() {
+        var card = track.querySelector('.card');
+        return card.offsetWidth + parseFloat(getComputedStyle(card).marginRight);
+    }
+
+    // Whole cards that fit, leaving room for a peek of the next one
+    function layout() {
+        var available = track.clientWidth;
+        perView = Math.max(1, Math.floor((available - MIN_PEEK) / step()));
+        track.scrollLeft = Math.round(track.scrollLeft / step()) * step(); // stay aligned after resize
+        update();
+    }
+
+    function update() {
+        var max = track.scrollWidth - track.clientWidth;
+        prev.classList.toggle('is-hidden', track.scrollLeft <= 1);
+        next.classList.toggle('is-hidden', track.scrollLeft >= max - 1);
+    }
+
+    function scrollByPage(dir) {
+        track.scrollTo({ left: track.scrollLeft + dir * perView * step(), behavior: 'smooth' });
+    }
+
+    next.addEventListener('click', function () { scrollByPage(1); });
+    prev.addEventListener('click', function () { scrollByPage(-1); });
+    track.addEventListener('scroll', update);
+    window.addEventListener('resize', layout);
+    layout();
+    })();
+    </script>
 </body>
+
+
 </html>
