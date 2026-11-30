@@ -45,7 +45,7 @@
                 <form th:action="@{/duelpage/{id}(id=${duel.id})}"
                     th:object="${voteRequest}" method="post">
                     <div>
-                        <label for="cat1winner">Category 1</label>
+                        <label for="cat1winner">Story</label>
                         <select th:field="*{cat1winner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
@@ -57,7 +57,7 @@
                     </div>
 
                     <div>
-                        <label for="cat2winner">Category 2</label>
+                        <label for="cat2winner">Fundamental Animation</label>
                         <select th:field="*{cat2winner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
@@ -69,7 +69,7 @@
                     </div>
 
                     <div>
-                        <label for="cat3winner">Category 3</label>
+                        <label for="cat3winner">Completeness</label>
                         <select th:field="*{cat3winner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
@@ -81,7 +81,7 @@
                     </div>
 
                     <div>
-                        <label for="cat4winner">Category 4</label>
+                        <label for="cat4winner">Art Direction</label>
                         <select th:field="*{cat4winner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
@@ -93,7 +93,7 @@
                     </div>
 
                     <div>
-                        <label for="cat5winner">Category 5</label>
+                        <label for="cat5winner">Overall Entertainment</label>
                         <select th:field="*{cat5winner}">
                             <option th:if="${duel.duelist1 != null}"
                                     th:value="${duel.duelist1?.id}"
