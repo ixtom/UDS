@@ -2,17 +2,21 @@ package com.ixtom.uds.model;
 
 import java.util.List;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 @Entity
+@DynamicUpdate
 @Table(name = "UserProfile")
 public class UserProfile {
 
@@ -22,8 +26,6 @@ public class UserProfile {
     @Column(unique = true)
     private String username;
 
-    private String pfp;
-
     @Column(length = 2000)
     private String bio;
 
@@ -32,6 +34,13 @@ public class UserProfile {
 
     @Column(length = 2048)
     private String instagramUrl;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "avatar_asset_id")
+    private ImageAsset avatar;
+
+    @Column(length = 2048)
+    private String uploadedAvatarUrl;
 
     @OneToMany(mappedBy = "owner")
     private List<Duelist> duelists;
@@ -88,6 +97,22 @@ public class UserProfile {
         this.instagramUrl = instagramUrl;
     }
 
+    public ImageAsset getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(ImageAsset avatar) {
+        this.avatar = avatar;
+    }
+
+    public void setUploadedAvatarUrl(String url) {
+        uploadedAvatarUrl = url;
+    }
+
+    public String getAvatarUrl() {
+        return avatar == null ? uploadedAvatarUrl : avatar.getUrl();
+    }
+
     public UserAuth getUserAuth() {
         return userAuth;
     }
@@ -98,14 +123,6 @@ public class UserProfile {
 
 	public List<Duelist> getDuelists() {
 		return duelists;
-	}
-
-	public String getPfp() {
-		return pfp;
-	}
-
-	public void setPfp(String pfp) {
-		this.pfp = pfp;
 	}
 
 	public void setDuelists(List<Duelist> duelists) {

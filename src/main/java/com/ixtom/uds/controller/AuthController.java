@@ -231,7 +231,7 @@ public class AuthController {
         UserAuth user = createAccount(req.email(), req.username(), null);
         AccountLink link = accountLinkRepo.save(new AccountLink(provider, oauthUserInfo.externalId(), user));
         if (oauthUserInfo.pfpUrl() != null) {
-            user.getProfile().setPfp(oauthUserInfo.pfpUrl());
+            user.getProfile().setUploadedAvatarUrl(oauthUserInfo.pfpUrl());
         }
 
         oauthService.login(link, request, response);

@@ -12,15 +12,14 @@
     <p th:if="${!#strings.isEmpty(duelist.title)}" th:text="|&OpenCurlyDoubleQuote;${duelist.title}&CloseCurlyDoubleQuote;|"></p>
     <div>
         <div >
-            <div>
-                <!-- Placeholder image -->
-                <svg xmlns="http://www.w3.org/2000/svg" width="256" height="512" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/>
-                    <path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1z"/>
-                </svg>
+            <div th:with="portrait=${duelist.portraitUrl}">
+                <img th:src="${#strings.isEmpty(portrait)} ? @{/images/missing-image.svg} : ${portrait}"
+                     th:alt="${#strings.isEmpty(portrait) ? 'Default duelist portrait' : 'Duelist portrait'}"
+                     referrerpolicy="no-referrer" width="256" class="img-fluid" style="max-height: 32rem; object-fit: contain">
             </div>
 
             <p>Created by <a th:href="@{/profile/{username}(username=${duelist.owner.username})}" th:text="${duelist.owner.username}"></a></p>
+            <a th:if="${isOwner}" th:href="@{/duelist/{id}/edit(id=${duelist.id})}">Edit Duelist</a>
             <a th:if="${currentUser != null && !isOwner}" th:href="@{/duelist/{id}/challenge(id=${duelist.id})}">Challenge!</a>
         </div>
 
@@ -32,6 +31,35 @@
             <main>
                 <h2>Description / Backstory</h2>
                 <p th:text="${duelist.description}" style="white-space: pre-line;"></p>
+
+                <section aria-labelledby="duel-history-heading">
+                    <h2 id="duel-history-heading">Duels</h2>
+                    <p th:if="${duelHistory.isEmpty()}">No duels yet.</p>
+                    <ul th:unless="${duelHistory.isEmpty()}">
+                        <li th:each="duel : ${duelHistory}"
+                            th:with="opponent=${duel.duelist1?.id == duelist.id ? duel.duelist2 : duel.duelist1}">
+                            <a th:href="@{/duelpage/{id}(id=${duel.id})}" th:text="${duel.defaultTitle}"></a>
+                            <span th:if="${opponent != null and !#strings.isEmpty(duel.title)}"
+                                  th:text="| · vs ${opponent.name}|"></span>
+                            <span th:if="${duel.competition == null}"> · Standalone duel</span>
+                            <span th:if="${duel.competition != null}" th:text="| · ${duel.competition.title}|"></span>
+                            <span th:if="${duel.competition != null and duel.roundnum != null and !#strings.isEmpty(duel.title)}"
+                                  th:text="|, round ${duel.roundnum}|"></span>
+                        </li>
+                    </ul>
+                </section>
+
+                <section aria-labelledby="competition-history-heading">
+                    <h2 id="competition-history-heading">Competitions</h2>
+                    <p th:if="${competitionHistory.isEmpty()}">No competitions yet.</p>
+                    <ul th:unless="${competitionHistory.isEmpty()}">
+                        <li th:each="item : ${competitionHistory}">
+                            <a th:href="@{/competitions/{id}(id=${item.competition.id})}"
+                               th:text="${item.competition.title}"></a>
+                            <span th:text="${item.hasMatchup ? ' · Matchup recorded' : ' · Registered'}"></span>
+                        </li>
+                    </ul>
+                </section>
             </main>
         </div>
     </div>

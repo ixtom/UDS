@@ -1,5 +1,6 @@
 package com.ixtom.uds.repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,8 +28,12 @@ public interface DuelRepository extends JpaRepository<Duel, Long> {
 
     @Query("""
         SELECT d FROM Duel d
+        LEFT JOIN FETCH d.duelist1
+        LEFT JOIN FETCH d.duelist2
+        LEFT JOIN FETCH d.competition
         WHERE d.duelist1.id = :duelistId
            OR d.duelist2.id = :duelistId
+        ORDER BY d.id DESC
     """)
     List<Duel> findByDuelist(Long duelistId);
 
@@ -59,4 +64,5 @@ public interface DuelRepository extends JpaRepository<Duel, Long> {
     int findLatestRound(Long competitionId);
 
     List<Duel> findByCompetitionIdOrderByRoundnum(Long competitionId);
+    List<Duel> findByEndDateBeforeAndScoredFalse(Instant now);
 }
