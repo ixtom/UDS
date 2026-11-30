@@ -124,4 +124,8 @@ public class UserProfile {
 	public List<Duelist> getDuelists() {
 		return duelists;
 	}
+
+	public void setDuelists(List<Duelist> duelists) {
+		this.duelists = duelists;
+	}
 }
