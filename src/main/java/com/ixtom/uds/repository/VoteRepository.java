@@ -9,9 +9,9 @@ public interface VoteRepository extends JpaRepository<Vote, Long> {
     Optional<Vote> findByDuelIdAndVoterId(Long duelId, Long voterId);
     List<Vote> findByDuelId(Long duelId);
     
-    long countByDuelIdAndCat1winner(Long duelId, Long duelistId);
-    long countByDuelIdAndCat2winner(Long duelId, Long duelistId);
-    long countByDuelIdAndCat3winner(Long duelId, Long duelistId);
-    long countByDuelIdAndCat4winner(Long duelId, Long duelistId);
-    long countByDuelIdAndCat5winner(Long duelId, Long duelistId);
+    long countByDuelIdAndStoryWinner(Long duelId, Long duelistId);
+    long countByDuelIdAndAnimationWinner(Long duelId, Long duelistId);
+    long countByDuelIdAndCompletenessWinner(Long duelId, Long duelistId);
+    long countByDuelIdAndArtWinner(Long duelId, Long duelistId);
+    long countByDuelIdAndEntertainmentWinner(Long duelId, Long duelistId);
 }

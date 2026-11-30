@@ -47,30 +47,30 @@ public class DuelScoringService {
         int d1Points = 0;
         int d2Points = 0;
 
-        long d1Cat1 = voteRepo.countByDuelIdAndCat1winner(duelId, d1Id);
-        long d2Cat1 = voteRepo.countByDuelIdAndCat1winner(duelId, d2Id);
-        if (d1Cat1 > d2Cat1) d1Points++;
-        else if (d2Cat1 > d1Cat1) d2Points++;
+        long d1Story = voteRepo.countByDuelIdAndStoryWinner(duelId, d1Id);
+        long d2Story = voteRepo.countByDuelIdAndStoryWinner(duelId, d2Id);
+        if (d1Story > d2Story) d1Points++;
+        else if (d2Story > d1Story) d2Points++;
 
-        long d1Cat2 = voteRepo.countByDuelIdAndCat2winner(duelId, d1Id);
-        long d2Cat2 = voteRepo.countByDuelIdAndCat2winner(duelId, d2Id);
-        if (d1Cat2 > d2Cat2) d1Points++;
-        else if (d2Cat2 > d1Cat2) d2Points++;
+        long d1Animation = voteRepo.countByDuelIdAndAnimationWinner(duelId, d1Id);
+        long d2Animation = voteRepo.countByDuelIdAndAnimationWinner(duelId, d2Id);
+        if (d1Animation > d2Animation) d1Points++;
+        else if (d2Animation > d1Animation) d2Points++;
 
-        long d1Cat3 = voteRepo.countByDuelIdAndCat3winner(duelId, d1Id);
-        long d2Cat3 = voteRepo.countByDuelIdAndCat3winner(duelId, d2Id);
-        if (d1Cat3 > d2Cat3) d1Points++;
-        else if (d2Cat3 > d1Cat3) d2Points++;
+        long d1Completeness = voteRepo.countByDuelIdAndCompletenessWinner(duelId, d1Id);
+        long d2Completeness = voteRepo.countByDuelIdAndCompletenessWinner(duelId, d2Id);
+        if (d1Completeness > d2Completeness) d1Points++;
+        else if (d2Completeness > d1Completeness) d2Points++;
 
-        long d1Cat4 = voteRepo.countByDuelIdAndCat4winner(duelId, d1Id);
-        long d2Cat4 = voteRepo.countByDuelIdAndCat4winner(duelId, d2Id);
-        if (d1Cat4 > d2Cat4) d1Points++;
-        else if (d2Cat4 > d1Cat4) d2Points++;
+        long d1Art = voteRepo.countByDuelIdAndArtWinner(duelId, d1Id);
+        long d2Art = voteRepo.countByDuelIdAndArtWinner(duelId, d2Id);
+        if (d1Art > d2Art) d1Points++;
+        else if (d2Art > d1Art) d2Points++;
 
-        long d1Cat5 = voteRepo.countByDuelIdAndCat5winner(duelId, d1Id);
-        long d2Cat5 = voteRepo.countByDuelIdAndCat5winner(duelId, d2Id);
-        if (d1Cat5 > d2Cat5) d1Points++;
-        else if (d2Cat5 > d1Cat5) d2Points++;
+        long d1Entertainment = voteRepo.countByDuelIdAndEntertainmentWinner(duelId, d1Id);
+        long d2Entertainment = voteRepo.countByDuelIdAndEntertainmentWinner(duelId, d2Id);
+        if (d1Entertainment > d2Entertainment) d1Points++;
+        else if (d2Entertainment > d1Entertainment) d2Points++;
 
         final int finalD1Points = d1Points;
         final int finalD2Points = d2Points;

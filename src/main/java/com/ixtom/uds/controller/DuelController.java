@@ -69,28 +69,28 @@ public class DuelController {
         model.addAttribute("voteRequest", vote == null
         ? new VoteRequest(null, null, null, null, null)
         : new VoteRequest(
-                vote.getCat1winner(),
-                vote.getCat2winner(),
-                vote.getCat3winner(),
-                vote.getCat4winner(),
-                vote.getCat5winner()));
+                vote.getStoryWinner(),
+                vote.getAnimationWinner(),
+                vote.getCompletenessWinner(),
+                vote.getArtWinner(),
+                vote.getEntertainmentWinner()));
         Long d1Id = duel.getDuelist1() != null ? duel.getDuelist1().getId() : null;
         Long d2Id = duel.getDuelist2() != null ? duel.getDuelist2().getId() : null;
 
-        model.addAttribute("d1Cat1Votes", d1Id != null ? voteRepo.countByDuelIdAndCat1winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat1Votes", d2Id != null ? voteRepo.countByDuelIdAndCat1winner(id, d2Id) : 0);
+        model.addAttribute("d1StoryVotes", d1Id != null ? voteRepo.countByDuelIdAndStoryWinner(id, d1Id) : 0);
+        model.addAttribute("d2StoryVotes", d2Id != null ? voteRepo.countByDuelIdAndStoryWinner(id, d2Id) : 0);
 
-        model.addAttribute("d1Cat2Votes", d1Id != null ? voteRepo.countByDuelIdAndCat2winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat2Votes", d2Id != null ? voteRepo.countByDuelIdAndCat2winner(id, d2Id) : 0);
+        model.addAttribute("d1AnimationVotes", d1Id != null ? voteRepo.countByDuelIdAndAnimationWinner(id, d1Id) : 0);
+        model.addAttribute("d2AnimationVotes", d2Id != null ? voteRepo.countByDuelIdAndAnimationWinner(id, d2Id) : 0);
 
-        model.addAttribute("d1Cat3Votes", d1Id != null ? voteRepo.countByDuelIdAndCat3winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat3Votes", d2Id != null ? voteRepo.countByDuelIdAndCat3winner(id, d2Id) : 0);
+        model.addAttribute("d1CompletenessVotes", d1Id != null ? voteRepo.countByDuelIdAndCompletenessWinner(id, d1Id) : 0);
+        model.addAttribute("d2CompletenessVotes", d2Id != null ? voteRepo.countByDuelIdAndCompletenessWinner(id, d2Id) : 0);
 
-        model.addAttribute("d1Cat4Votes", d1Id != null ? voteRepo.countByDuelIdAndCat4winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat4Votes", d2Id != null ? voteRepo.countByDuelIdAndCat4winner(id, d2Id) : 0);
+        model.addAttribute("d1ArtVotes", d1Id != null ? voteRepo.countByDuelIdAndArtWinner(id, d1Id) : 0);
+        model.addAttribute("d2ArtVotes", d2Id != null ? voteRepo.countByDuelIdAndArtWinner(id, d2Id) : 0);
 
-        model.addAttribute("d1Cat5Votes", d1Id != null ? voteRepo.countByDuelIdAndCat5winner(id, d1Id) : 0);
-        model.addAttribute("d2Cat5Votes", d2Id != null ? voteRepo.countByDuelIdAndCat5winner(id, d2Id) : 0);
+        model.addAttribute("d1EntertainmentVotes", d1Id != null ? voteRepo.countByDuelIdAndEntertainmentWinner(id, d1Id) : 0);
+        model.addAttribute("d2EntertainmentVotes", d2Id != null ? voteRepo.countByDuelIdAndEntertainmentWinner(id, d2Id) : 0);
 
         return "duel/view";
     }
@@ -119,11 +119,11 @@ public class DuelController {
 
     vote.setVoter(voter);
     vote.setDuel(duel);
-    vote.setCat1winner(voteRequest.cat1winner());
-    vote.setCat2winner(voteRequest.cat2winner());
-    vote.setCat3winner(voteRequest.cat3winner());
-    vote.setCat4winner(voteRequest.cat4winner());
-    vote.setCat5winner(voteRequest.cat5winner());
+    vote.setStoryWinner(voteRequest.storyWinner());
+    vote.setAnimationWinner(voteRequest.animationWinner());
+    vote.setCompletenessWinner(voteRequest.completenessWinner());
+    vote.setArtWinner(voteRequest.artWinner());
+    vote.setEntertainmentWinner(voteRequest.entertainmentWinner());
 
     voteRepo.save(vote);
     return "redirect:/duelpage/" + id;

@@ -27,11 +27,11 @@ public class Vote {
     @JoinColumn(name = "voter_id", nullable = false)
     private UserProfile voter;
 
-    private Long cat1winner;
-    private Long cat2winner;
-    private Long cat3winner;
-    private Long cat4winner;
-    private Long cat5winner;
+    private Long storyWinner;
+    private Long animationWinner;
+    private Long completenessWinner;
+    private Long artWinner;
+    private Long entertainmentWinner;
     public Long getId() {
         return id;
     }
@@ -50,35 +50,35 @@ public class Vote {
     public void setVoter(UserProfile voter) {
         this.voter = voter;
     }
-    public Long getCat1winner() {
-        return cat1winner;
+    public Long getStoryWinner() {
+        return storyWinner;
     }
-    public void setCat1winner(Long cat1winner) {
-        this.cat1winner = cat1winner;
+    public void setStoryWinner(Long storyWinner) {
+        this.storyWinner = storyWinner;
     }
-    public Long getCat2winner() {
-        return cat2winner;
+    public Long getAnimationWinner() {
+        return animationWinner;
     }
-    public void setCat2winner(Long cat2winner) {
-        this.cat2winner = cat2winner;
+    public void setAnimationWinner(Long animationWinner) {
+        this.animationWinner = animationWinner;
     }
-    public Long getCat3winner() {
-        return cat3winner;
+    public Long getCompletenessWinner() {
+        return completenessWinner;
     }
-    public void setCat3winner(Long cat3winner) {
-        this.cat3winner = cat3winner;
+    public void setCompletenessWinner(Long completenessWinner) {
+        this.completenessWinner = completenessWinner;
     }
-    public Long getCat4winner() {
-        return cat4winner;
+    public Long getArtWinner() {
+        return artWinner;
     }
-    public void setCat4winner(Long cat4winner) {
-        this.cat4winner = cat4winner;
+    public void setArtWinner(Long artWinner) {
+        this.artWinner = artWinner;
     }
-    public Long getCat5winner() {
-        return cat5winner;
+    public Long getEntertainmentWinner() {
+        return entertainmentWinner;
     }
-    public void setCat5winner(Long cat5winner) {
-        this.cat5winner = cat5winner;
+    public void setEntertainmentWinner(Long entertainmentWinner) {
+        this.entertainmentWinner = entertainmentWinner;
     }
     
 }
