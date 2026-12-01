@@ -8,27 +8,27 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
-    <main>
+    <main class="container mt-5">
         <h1>Edit Profile</h1>
         <form th:action="@{/account/profile/edit}" th:object="${editProfile}" method="post">
             <p>
                 <label for="bio">About Me (up to 2000 characters)</label><br>
-                <textarea th:field="*{bio}" maxlength="2000" rows="6"></textarea>
+                <textarea class="form-control" th:field="*{bio}" maxlength="2000" rows="6"></textarea>
                 <span th:errors="*{bio}"></span>
             </p>
             <p>
                 <label for="youtubeUrl">YouTube link (optional)</label>
-                <input type="url" th:field="*{youtubeUrl}" maxlength="2048">
+                <input type="url" class="form-control" th:field="*{youtubeUrl}" maxlength="2048">
                 <span th:errors="*{youtubeUrl}"></span>
             </p>
             <p>
                 <label for="instagramUrl">Instagram link (optional)</label>
-                <input type="url" th:field="*{instagramUrl}" maxlength="2048">
+                <input type="url" class="form-control" th:field="*{instagramUrl}" maxlength="2048">
                 <span th:errors="*{instagramUrl}"></span>
             </p>
             
             <!-- We can add more Social links at another date -->
-            <button type="submit">Save Profile</button>
+            <button type="submit" class="btn btn-primary">Save Profile</button>
         </form>
         <section th:replace="~{fragments/image-editor :: editor('Profile picture', 'profile picture', 'avatarUrl', ${avatarUrl},
                 @{/account/profile/image}, @{/account/profile/image/remove})}"></section>
