@@ -53,9 +53,11 @@ public class DuelController {
         boolean released = duel.getCompetition() == null || uploadsClosed(duel);
         boolean isOwner = isOwner(duel, principal);
         boolean isAdmin = principal != null && principal.hasRole("ADMIN");
+        boolean votingOpen = isVotingOpen(duel);
 
         model.addAttribute("showVideos", released || isOwner || isAdmin);
         model.addAttribute("canEdit", isOwner && !released);
+        model.addAttribute("canVote", principal != null && votingOpen && !isOwner);
         model.addAttribute("released", released);
 
 

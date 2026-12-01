@@ -48,7 +48,7 @@
         <a th:if="${canEdit}" th:href="@{/duel/{id}/edit(id=${duel.id})}" class="btn btn-primary">Upload or change my video</a>
 
         <section class="voting mt-2" style="max-width: 100%;">
-            <div th:if="${isLoggedIn && isVotingOpen}">
+            <div th:if="${canVote}">
 
                 <h2>Vote</h2>
                 <div class="alert alert-warning" role="alert">
