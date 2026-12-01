@@ -29,9 +29,24 @@
         <textarea th:field="*{description}" rows="5"></textarea>
         <span th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
         <br>
+        <!-- Optional portrait: uploaded in the browser, then saved with the duelist on submit -->
+        <div id="portrait-form" class="my-3"
+             th:data-cloud="${portraitCloud}" th:data-preset="${portraitPreset}"
+             data-ready-message="Portrait ready. It will be saved when you submit.">
+            <label for="choose-portrait" class="d-block">Portrait (optional)</label>
+            <img id="portrait-preview" th:src="${portraitUrl}" th:hidden="${#strings.isEmpty(portraitUrl)}"
+                 alt="Duelist portrait preview" referrerpolicy="no-referrer"
+                 class="d-block mb-2" style="max-height: 12rem; max-width: 100%">
+            <input type="hidden" id="uploaded-image-url" name="portraitUrl" th:value="${portraitUrl}">
+            <button type="button" class="btn btn-primary" id="choose-portrait" data-replace-label="Replace portrait"
+                    th:text="${#strings.isEmpty(portraitUrl) ? 'Upload portrait' : 'Replace portrait'}">Upload portrait</button>
+            <p id="portrait-status" role="status"></p>
+        </div>
         <div th:replace="~{fragments/cf :: turnstile}"></div>
         <button type="submit" disabled>Submit</button>
     </form>
     </div>
+    <script src="https://upload-widget.cloudinary.com/latest/global/all.js"></script>
+    <script th:src="@{/js/unsigned-image.js}"></script>
 </body>
 </html>

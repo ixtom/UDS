@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import com.ixtom.uds.model.Duelist;
 import com.ixtom.uds.model.UserAuth;
 
+import jakarta.servlet.http.Cookie;
+
 /**
  * Story 14's test table in the requirements doc is empty. These tests are derived from the
  * story's postconditions (a duelist is created / modified and owned by the logged-in user).
@@ -47,6 +49,62 @@ class DuelistTest extends IntegrationTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Shadow Blade")))
             .andExpect(content().string(containsString("Trained in the mountains.")));
+    }
+
+    // The create page offers the same portrait upload as the edit page
+    @Test
+    void createPageOffersPortraitUpload() throws Exception {
+        createUser("benny");
+        // Real login (not as(user)) so a session exists before the navbar's logout form needs its CSRF token
+        Cookie session = login("benny@example.com", PASSWORD);
+
+        mvc.perform(get("/duelist/create").cookie(session))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("id=\"choose-portrait\"")))
+            .andExpect(content().string(containsString("name=\"portraitUrl\"")));
+    }
+
+    // A portrait uploaded on the create page is saved with the new duelist
+    @Test
+    void createDuelistWithPortraitSavesIt() throws Exception {
+        UserAuth user = createUser("benny");
+        String url = "https://res.cloudinary.com/l8vmmirm/image/upload/c_crop,g_custom/v130/blade.png";
+
+        mvc.perform(post("/duelist/create")
+                .param("name", "Shadow Blade")
+                .param("title", "")
+                .param("description", "")
+                .param("demoVideo", "")
+                .param("portraitUrl", url)
+                .with(as(user))
+                .with(csrf()))
+            .andExpect(status().is3xxRedirection());
+
+        flushAndClear();
+        List<Duelist> owned = duelistRepo.findByOwnerIdOrderByNameAsc(user.getId());
+        assertThat(owned).hasSize(1);
+        assertThat(owned.get(0).getPortraitUrl()).isEqualTo(url);
+    }
+
+    // A portrait URL that didn't come from the upload widget is rejected and nothing is saved
+    @Test
+    void createDuelistWithForeignPortraitIsRejected() throws Exception {
+        UserAuth user = createUser("benny");
+
+        mvc.perform(post("/duelist/create")
+                .param("name", "Shadow Blade")
+                .param("title", "")
+                .param("description", "")
+                .param("demoVideo", "")
+                .param("portraitUrl", "https://example.org/photo.jpg")
+                .with(as(user))
+                .with(csrf()))
+            .andExpect(status().isOk())
+            .andExpect(view().name("duelist/create"))
+            .andExpect(model().attributeHasErrors("createDuelistRequest"))
+            .andExpect(content().string(containsString("Choose a JPEG or PNG from the upload widget.")));
+
+        assertThat(duelistRepo.findByOwnerIdOrderByNameAsc(user.getId())).isEmpty();
     }
 
     // Story 14 (no table row; precondition user is logged in): logged-out create is refused and nothing is saved

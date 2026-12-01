@@ -93,7 +93,8 @@ public class UserImageService {
         transactions.executeWithoutResult(status -> setAvatar(accountId, null, url));
     }
 
-    private void validateUploadUrl(String url) {
+    /** Throws {@link ImageUpload.InvalidImage} unless the URL is a JPEG/PNG from this app's Cloudinary upload widget. */
+    public void validateUploadUrl(String url) {
         URI uri;
         try {
             uri = URI.create(url);
