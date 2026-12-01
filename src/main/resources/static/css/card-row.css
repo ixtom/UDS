@@ -18,7 +18,17 @@
 
 .card-row { position: relative; padding: 1rem; }
 
-.card-track { display: flex; overflow: hidden; }
+/* Scrollable by trackpad, touch and shift+wheel; scrollbar hidden since the arrows cover mouse users */
+.card-track {
+    display: flex;
+    overflow-x: auto; overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.card-track::-webkit-scrollbar { display: none; }
+.card-track .card { scroll-snap-align: start; }
 .card-track .card { flex: 0 0 18rem; width: 18rem; margin: 0 .5rem 0 0; }
 
 .row-arrow {
@@ -62,6 +72,75 @@
     height: 100%;
     object-fit: cover;
 }
+
+/* Home page: duels row */
+.duel-header { padding: 1.5rem 1rem 0 .5rem; margin-bottom: .25rem; }
+/* The track clips overflow so cards can slide; pad it (and pull it back left)
+   so card shadows and the hover lift aren't cut off. */
+.card-track { padding: 12px 0 0 16px; margin-left: -16px; scroll-padding-left: 16px; }
+.duel-card { transition: transform .15s, box-shadow .15s; }
+.duel-card:hover,
+.duel-card:focus {
+    color: #fff; text-decoration: none;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Home page: competitions section */
+.comp-section { padding: 1.5rem 1rem 3rem; }
+
+.section-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 1rem; margin-bottom: 1rem;
+}
+.section-heading {
+    margin: 0; color: #000;
+    font-size: 30px; font-weight: 700; text-transform: lowercase;
+}
+.section-link { color: var(--magule-blue); font-weight: 700; white-space: nowrap; }
+.section-link:hover { color: var(--fury); }
+
+.comp-empty { color: #6c757d; margin: 0; }
+
+.comp-grid {
+    display: grid; gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.comp-card {
+    display: flex; flex-direction: column; gap: .5rem;
+    min-height: 150px; padding: 1rem;
+    border-radius: 19px;
+    border: 1px solid var(--carbon);
+    background: #000; color: #fff;
+    box-shadow: 0 1px 6px 0 rgba(0, 0, 0, 0.11);
+    transition: transform .15s, box-shadow .15s;
+}
+.comp-card:hover,
+.comp-card:focus {
+    color: #fff; text-decoration: none;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.25);
+}
+
+.comp-tag {
+    align-self: flex-start; padding: 0 .4rem;
+    font-size: 12px; font-weight: 700; text-transform: lowercase;
+    background: var(--caution-yellow); color: #000;
+}
+.comp-tag--voting { background: var(--magule-blue); color: #fff; }
+.comp-tag--animating { background: var(--blood-red); color: #fff; }
+.comp-tag--awaiting_finish,
+.comp-tag--finished { background: var(--carbon); color: #000; }
+
+.comp-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.comp-meta {
+    margin: auto 0 0; font-size: 12px; line-height: 1.4;
+    color: rgba(255, 255, 255, .75);
+}
+.comp-meta .countdown { color: #fff; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) { .comp-card, .duel-card { transition: none; } }
 
 @media (hover: none) { .row-arrow { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .row-arrow { transition: none; } }
