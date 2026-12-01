@@ -9,12 +9,15 @@
 </head>
 <body class="bg-light">
     <div th:replace="~{fragments/navbar :: navbar}"></div>
-    <div class="card-row pl-2 pr-0" id="cardRow">
+    <div class="section-header duel-header">
+        <h2 class="section-heading">Duels</h2>
+    </div>
+    <div class="card-row pl-2 pr-0 pt-0" id="cardRow">
   <button class="row-arrow prev is-hidden" id="prevBtn" type="button" aria-label="Previous cards">&#8249;</button>
 
   <div class="card-track" id="cardTrack">
     <div th:each="duel: ${duels}">
-        <div class="card text-white mb-3 " id="card-element">
+        <a class="card text-white mb-3 duel-card" id="card-element" th:href="@{/duelpage/{id}(id=${duel.id})}">
         <div class="card-body p-3">
 
             <div style="height:100%">
@@ -23,8 +26,7 @@
                     <p class="fw-normal"style="font-size:12px" th:if="${duel.competition}" th:text="${duel.competition?.title}"></p>
                     <p class="fw-normal"style="font-size:12px"><th:block th:unless="${duel.competition}">free for all</th:block></p>
                 </div>
-                <a th:href="@{/duelpage/{id}(id=${duel.id})}">
-                <h5 class="my-0" style="color:white;font-size:16px;font-weight: 700;" th:text="${duel.getDefaultTitle}"></h5></a>
+                <h5 class="my-0" style="color:white;font-size:16px;font-weight: 700;" th:text="${duel.getDefaultTitle}"></h5>
                 <p class="text-light mb-0" style="font-size: 12px;font-style: normal;font-weight: 400;line-height: 101%;">
                         <span th:text="${duel.user1?.username}"></span>
                         <br>
@@ -33,7 +35,7 @@
                 </div>
             </div>
         </div>
-        </div>
+        </a>
     </div>
     </div>
     <button class="row-arrow next" id="nextBtn" type="button" aria-label="Next cards">&#8250;</button>
@@ -65,17 +67,50 @@
         </div>
     </div>
     
-    <main class="container mb-4">
-        <div class="card shadow-sm">
-            <div class="card-header font-weight-bold">Competitions</div>
-            <div class="list-group list-group-flush p-2">
-                <div th:each="c: ${competitions}">
-                    <a th:href="@{/competitions/{id}(id=${c.id})}" th:text="${c.title}"></a>
-                    <br>
-                </div>
-            </div>
+    <main class="comp-section">
+        <div class="section-header">
+            <h2 class="section-heading">Competitions</h2>
+            <a class="section-link" th:href="@{/competitions}">View all &#8250;</a>
+        </div>
+
+        <p class="comp-empty" th:if="${#lists.isEmpty(competitions)}">No competitions yet. Check back soon.</p>
+
+        <div class="comp-grid" th:unless="${#lists.isEmpty(competitions)}">
+            <a class="comp-card" th:each="c: ${competitions}"
+               th:with="phase=${c.currentPhase().name()}"
+               th:href="@{/competitions/{id}(id=${c.id})}">
+                <span class="comp-tag" th:classappend="${'comp-tag--' + #strings.toLowerCase(phase)}">
+                    <th:block th:switch="${phase}">
+                        <th:block th:case="'NOT_STARTED'">Upcoming</th:block>
+                        <th:block th:case="'ANIMATING'">Animating</th:block>
+                        <th:block th:case="'VOTING'">Voting open</th:block>
+                        <th:block th:case="'AWAITING_FINISH'">Pending results</th:block>
+                        <th:block th:case="'FINISHED'">Finished</th:block>
+                    </th:block>
+                </span>
+                <h3 class="comp-title" th:text="${c.title}"></h3>
+                <p class="comp-meta">
+                    <th:block th:if="${phase == 'NOT_STARTED'}">
+                        <span th:text="${c.rounds} + ' rounds'"></span><br>
+                        Starts in <span class="countdown" th:attr="data-end=${c.phaseEnd()}"></span>
+                    </th:block>
+                    <th:block th:if="${phase == 'ANIMATING' or phase == 'VOTING'}">
+                        <span th:text="'Round ' + ${c.currentRound()} + ' of ' + ${c.rounds}"></span><br>
+                        Ends in <span class="countdown" th:attr="data-end=${c.phaseEnd()}"></span>
+                    </th:block>
+                    <th:block th:if="${phase == 'AWAITING_FINISH'}">
+                        <span th:text="'Round ' + ${c.currentRound()} + ' of ' + ${c.rounds}"></span><br>
+                        Results coming soon
+                    </th:block>
+                    <th:block th:if="${phase == 'FINISHED'}">
+                        <span th:text="${c.rounds} + ' rounds'"></span><br>
+                        See the results
+                    </th:block>
+                </p>
+            </a>
         </div>
     </main>
+    <script th:src="@{/js/localdate.js}"></script>
 
     <script>
     (function () {
@@ -106,8 +141,11 @@
         next.classList.toggle('is-hidden', track.scrollLeft >= max - 1);
     }
 
+    // Round to the nearest card first so paging stays aligned after a swipe
     function scrollByPage(dir) {
-        track.scrollTo({ left: track.scrollLeft + dir * perView * step(), behavior: 'smooth' });
+        var s = step();
+        var start = Math.round(track.scrollLeft / s) * s;
+        track.scrollTo({ left: start + dir * perView * s, behavior: 'smooth' });
     }
 
     next.addEventListener('click', function () { scrollByPage(1); });
