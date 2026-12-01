@@ -216,6 +216,9 @@
                 <p th:if="${!isLoggedIn && isVotingOpen}">
                     <a th:href="@{/login}">Log in to vote</a>
                 </p>
+                <p th:if="${isOwner && isVotingOpen}">
+                    Competitors cannot vote on their own duel
+                </p>
                 <p th:if="${isLoggedIn && !isVotingOpen && released}">
                     Voting has ended.
                 </p>

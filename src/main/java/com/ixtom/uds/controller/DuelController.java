@@ -58,6 +58,7 @@ public class DuelController {
         model.addAttribute("showVideos", released || isOwner || isAdmin);
         model.addAttribute("canEdit", isOwner && !released);
         model.addAttribute("canVote", principal != null && votingOpen && !isOwner);
+        model.addAttribute("isOwner", isOwner);
         model.addAttribute("released", released);
 
 
