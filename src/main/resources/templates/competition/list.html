@@ -11,28 +11,39 @@
     <h1 class="mb-4">Competitions</h1>
     <a th:if="${currentUser != null and currentUser.hasRole('ADMIN')}"
        th:href="@{/admin/competitions/new}" class="btn btn-primary mb-3">Create new competition</a>
-
-    <div th:each="c : ${competitions}">
-       <div>
-            <a th:href="@{/competitions/{id}(id=${c.id})}" th:text="${c.title}"></a>
-            <span>
-                <th:block th:switch="${c.currentPhase().name()}">
-                    <span th:case="'NOT_STARTED'">Starts in </span>
-                    <span th:case="'ANIMATING'">Round <span th:text="${c.currentRound()}"></span>: Animating, ends in </span>
-                    <span th:case="'VOTING'">Round <span th:text="${c.currentRound()}"></span>: Voting, ends in </span>
-                    <span th:case="'AWAITING_FINISH'">Pending results</span>
-                    <span th:case="'FINISHED'">Finished</span>
-                </th:block>
-                <th:block th:if="${c.phaseEnd() != null}">
-                    <span class="countdown" th:attr="data-end=${c.phaseEnd()}"></span>
-                </th:block>
-            </span>
-
-            <a th:if="${currentUser != null and currentUser.hasRole('ADMIN')}"
-               th:href="@{/admin/competitions/{id}(id=${c.id})}">Manage</a>
-       </div>
-       <br>
-    </div>
+    <section aria-labelledby="manage-competitions-heading">
+        <h2 id="manage-competitions-heading" class="h4">Manage competitions</h2>
+        <p th:if="${competitions.isEmpty()}">No competitions yet.</p>
+        <ul class="list-group" th:unless="${competitions.isEmpty()}">
+            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-baseline"
+                th:each="c: ${competitions}">
+                <tr>
+                    <td>
+                        <a class="mr-3" th:href="@{/admin/competitions/{id}(id=${c.id})}"
+                            th:text="${c.title}"></a>
+                    </td>
+                    <td>
+                        <span>
+                            <th:block th:switch="${c.currentPhase().name()}">
+                                <span th:case="'NOT_STARTED'">Starts in </span>
+                                <span th:case="'ANIMATING'">Round <span th:text="${c.currentRound()}"></span>: Animating, ends in </span>
+                                <span th:case="'VOTING'">Round <span th:text="${c.currentRound()}"></span>: Voting, ends in </span>
+                                <span th:case="'AWAITING_FINISH'">Pending results</span>
+                                <span th:case="'FINISHED'">Finished</span>
+                            </th:block>
+                            <th:block th:if="${c.phaseEnd() != null}">
+                                <span class="countdown" th:attr="data-end=${c.phaseEnd()}"></span>
+                            </th:block>
+                        </span>
+                    </td>
+                    <td>
+                        <a th:if="${currentUser != null and currentUser.hasRole('ADMIN')}"
+                            th:href="@{/admin/competitions/{id}(id=${c.id})}">Manage</a>
+                    </td>
+                </tr>
+            </li>
+        </ul>
+    </section>
 
     <script th:src="@{/js/localdate.js}"></script>
     </div>
