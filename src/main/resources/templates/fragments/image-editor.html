@@ -1,4 +1,4 @@
-<section class="mt-4" th:fragment="editor(title, imageLabel, fieldName, imageUrl, uploadAction, removeAction)">
+<section class="mt-4" th:fragment="editor(title, imageLabel, fieldName, imageUrl, uploadAction, removeAction, aspectRatio)">
     <h2 th:text="${title}"></h2>
     <p th:if="${imageError}" th:text="${imageError}" role="alert"></p>
     <p th:if="${imageSuccess}" th:text="${imageSuccess}" role="status"></p>
@@ -6,7 +6,8 @@
          th:alt="${title}" referrerpolicy="no-referrer" style="max-height: 12rem; max-width: 100%">
     <form th:action="${uploadAction}" method="post"
           th:data-cloud="${portraitCloud}"
-          th:data-preset="${portraitPreset}" id="portrait-form">
+          th:data-preset="${portraitPreset}"
+          th:data-aspect-ratio="${aspectRatio}" id="portrait-form">
         <input type="hidden" id="uploaded-image-url" th:name="${fieldName}">
         <button class="btn btn-primary" type="button" id="choose-portrait"
                 th:text="${#strings.isEmpty(imageUrl) ? 'Upload ' + imageLabel : 'Replace ' + imageLabel}"></button>

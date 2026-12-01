@@ -31,7 +31,7 @@
             <button type="submit" class="btn btn-primary">Save Profile</button>
         </form>
         <section th:replace="~{fragments/image-editor :: editor('Profile picture', 'profile picture', 'avatarUrl', ${avatarUrl},
-                @{/account/profile/image}, @{/account/profile/image/remove})}"></section>
+                @{/account/profile/image}, @{/account/profile/image/remove}, null)}"></section>
     </main>
 </body>
 </html>

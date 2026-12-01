@@ -8,6 +8,9 @@ if (!window.cloudinary) {
     choose.disabled = true;
     message.textContent = 'The image uploader could not load. Refresh to try again.';
 } else {
+    // Optional fixed crop shape as width / height, set with data-aspect-ratio
+    // (0.5625 = 9:16 for duelist portraits). Without it the crop is free-form and skippable.
+    const aspectRatio = parseFloat(form.dataset.aspectRatio) || null;
     const widget = window.cloudinary.createUploadWidget({
         cloudName: form.dataset.cloud,
         uploadPreset: form.dataset.preset,
@@ -16,8 +19,9 @@ if (!window.cloudinary) {
         clientAllowedFormats: ['jpeg', 'jpg', 'png'],
         maxFileSize: 5 * 1024 * 1024,
         cropping: true,
+        croppingAspectRatio: aspectRatio,
         croppingShowDimensions: true,
-        showSkipCropButton: true,
+        showSkipCropButton: !aspectRatio,
         singleUploadAutoClose: false,
         multiple: false
     }, (error, result) => {
