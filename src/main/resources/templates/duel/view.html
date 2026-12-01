@@ -48,7 +48,7 @@
         <a th:if="${canEdit}" th:href="@{/duel/{id}/edit(id=${duel.id})}" class="btn btn-primary">Upload or change my video</a>
 
         <section class="voting mt-2" style="max-width: 100%;">
-            <div th:if="${isLoggedIn && isVotingOpen}">
+            <div th:if="${canVote}">
 
                 <h2>Vote</h2>
                 <div class="alert alert-warning" role="alert">
@@ -215,6 +215,9 @@
             <div class="form-text text-muted">
                 <p th:if="${!isLoggedIn && isVotingOpen}">
                     <a th:href="@{/login}">Log in to vote</a>
+                </p>
+                <p th:if="${isOwner && isVotingOpen}">
+                    Competitors cannot vote on their own duel
                 </p>
                 <p th:if="${isLoggedIn && !isVotingOpen && released}">
                     Voting has ended.
