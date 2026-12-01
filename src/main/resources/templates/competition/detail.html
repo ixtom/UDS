@@ -21,9 +21,9 @@
             <span th:case="'FINISHED'">Competition finished</span>
         </strong>
         <span th:if="${competition.phaseEnd() != null}">
-            &middot; ends in <span id="countdown" th:attr="data-end=${competition.phaseEnd()}"></span>
+            &middot; ends in <span class="countdown" th:attr="data-end=${competition.phaseEnd()}"></span>
         </span>
-    </div>    
+    </div>
     <p>Rounds: <span th:text="${competition.rounds}"></span></p>
     <p>Each round: <span th:text="${competition.animationDays}"></span> days animating,
         <span th:text="${competition.votingDays}"></span> days voting</p>
@@ -54,7 +54,10 @@
         <tbody>
             <tr th:each="e, stat : ${leaderboard}" th:classappend="${e.eliminated} ? 'text-muted'">
                 <td th:text="${stat.count}"></td>
-                <td th:text="${e.duelist.name} + ' (' + ${e.duelist.owner.username} + ')'"></td>
+                <td th:with="duelist=${e.duelist}, owner=${duelist.owner}">
+                    <a th:href="@{/duelist/{id}(id=${duelist.id})}" th:text="${duelist.name}"></a>
+                    <span>(<a th:href="@{/profile/{username}(username=${owner.username})}" th:text="${owner.username}"></a>)</span>
+                </td>
                 <td th:text="${e.score}"></td>
                 <td th:text="${e.eliminated ? 'Eliminated' : 'In'}"></td>
             </tr>

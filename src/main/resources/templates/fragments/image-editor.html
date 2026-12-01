@@ -8,13 +8,13 @@
           th:data-cloud="${portraitCloud}"
           th:data-preset="${portraitPreset}" id="portrait-form">
         <input type="hidden" id="uploaded-image-url" th:name="${fieldName}">
-        <button type="button" id="choose-portrait"
+        <button class="btn btn-primary" type="button" id="choose-portrait"
                 th:text="${#strings.isEmpty(imageUrl) ? 'Upload ' + imageLabel : 'Replace ' + imageLabel}"></button>
-        <button type="submit" disabled th:text="|Save ${imageLabel}|"></button>
+        <button type="submit" disabled class="btn btn-success" th:text="|Save ${imageLabel}|"></button>
         <p id="portrait-status" role="status"></p>
     </form>
     <form th:unless="${#strings.isEmpty(imageUrl)}" th:action="${removeAction}" method="post">
-        <button type="submit" th:text="|Remove ${imageLabel}|"></button>
+        <button type="submit" class="btn btn-danger" th:text="|Remove ${imageLabel}|"></button>
     </form>
     <script src="https://upload-widget.cloudinary.com/latest/global/all.js"></script>
     <script th:src="@{/js/unsigned-image.js}"></script>

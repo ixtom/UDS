@@ -23,9 +23,9 @@
             <span th:case="'FINISHED'">Competition finished</span>
         </strong>
         <span th:if="${competition.phaseEnd() != null}">
-            &middot; ends in <span id="countdown" th:attr="data-end=${competition.phaseEnd()}"></span>
+            &middot; ends in <span class="countdown" th:attr="data-end=${competition.phaseEnd()}"></span>
         </span>
-    </div>    
+    </div>
     <p>Rounds: <span th:text="${competition.rounds}"></span></p>
     <p>Rounds finished: <span th:text="${competition.roundsFinished}"></span> of <span th:text="${competition.rounds}"></span></p>
     <p>Max participants: <span th:text="${competition.getMaxParticipants()}"></span></p>
