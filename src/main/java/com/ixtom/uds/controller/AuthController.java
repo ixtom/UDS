@@ -206,7 +206,7 @@ public class AuthController {
 
     @Transactional
     @PostMapping("/register/{provider}")
-    public String registerWithOAuth(@PathVariable String provider, @AuthenticationPrincipal UserAuthPrincipal principal, @Valid @ModelAttribute OAuthRegisterRequest req, BindingResult bindingResult, HttpServletRequest request, HttpServletResponse response) {
+    public String registerWithOAuth(@PathVariable String provider, @AuthenticationPrincipal UserAuthPrincipal principal, @Valid @ModelAttribute("oauthRegisterRequest") OAuthRegisterRequest req, BindingResult bindingResult, HttpServletRequest request, HttpServletResponse response) {
         validateProviderOrThrow(provider);
 
         OAuthUserInfo oauthUserInfo = oauthService.getOAuthUserInfo(provider);
