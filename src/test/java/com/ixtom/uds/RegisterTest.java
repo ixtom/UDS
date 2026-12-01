@@ -59,6 +59,7 @@ class RegisterTest extends IntegrationTest {
                 .param("email", email)
                 .param("username", username)
                 .param("password", password)
+                .param("cf-turnstile-response", VALID_TURNSTILE_TOKEN)
                 .with(csrf()))
             .andExpect(status().isOk())
             .andExpect(view().name("auth/register"))
@@ -76,11 +77,12 @@ class RegisterTest extends IntegrationTest {
                 .param("email", "existing@example.com")
                 .param("username", "newcomer")
                 .param("password", "Passw0rd!")
+                .param("cf-turnstile-response", VALID_TURNSTILE_TOKEN)
                 .with(csrf()))
             .andExpect(status().isOk())
             .andExpect(view().name("auth/register"))
             .andExpect(model().attributeHasFieldErrorCode("registerRequest", "email", "register.email.already_exists"))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("An account with that email already exists.")));
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("An account with this email already exists.")));
 
         assertThat(userProfileRepo.findByUsername("newcomer")).isEmpty();
     }

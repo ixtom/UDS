@@ -8,6 +8,8 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
+    <div class="container mt-5">
+        <h1 class="mb-4">List Users</h1>
     <table>
         <tr>
             <td>Id</td>
@@ -34,6 +36,7 @@
             </td>
         </tr>
     </table>
+    </div>
 
     <script>
     document.querySelectorAll(".convert-to-local-date").forEach((element) => {

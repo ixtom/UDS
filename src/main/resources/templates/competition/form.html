@@ -8,6 +8,8 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
+    <div class="container mt-5">
+        <h1 class="mb-4">Create Competition</h1>
     <form id="form" th:action="@{/admin/competitions/new}" th:object="${createCompetitionRequest}" method="post" class="container mt-4">
         <div class="form-group">
             <label for="title">Title</label>
@@ -42,6 +44,7 @@
 
         <button type="submit" class="btn btn-primary">Create competition</button>
     </form>
+    </div>
 
     <script>
         const form = document.getElementById("form");
