@@ -19,7 +19,7 @@
                 th:each="c: ${competitions}">
                 <tr>
                     <td>
-                        <a class="mr-3" th:href="@{/admin/competitions/{id}(id=${c.id})}"
+                        <a class="mr-3" th:href="@{/competitions/{id}(id=${c.id})}"
                             th:text="${c.title}"></a>
                     </td>
                     <td>
@@ -38,7 +38,7 @@
                     </td>
                     <td>
                         <a th:if="${currentUser != null and currentUser.hasRole('ADMIN')}"
-                            th:href="@{/admin/competitions/{id}(id=${c.id})}">Manage</a>
+                            th:href="@{/competitions/{id}(id=${c.id})}">Manage</a>
                     </td>
                 </tr>
             </li>
