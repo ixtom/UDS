@@ -8,7 +8,7 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
-    <main>
+    <main class="container mt-5">
         <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
         <header>
             <h1 th:text="${duel.defaultTitle}">Duel Title</h1>
@@ -46,9 +46,108 @@
         </section>
 
         <a th:if="${canEdit}" th:href="@{/duel/{id}/edit(id=${duel.id})}" class="btn btn-primary">Upload or change my video</a>
-        <section class="voting">            
+
+        <section class="voting mt-2" style="max-width: 100%;">
             <div th:if="${isLoggedIn && isVotingOpen}">
+
+                <h2>Vote</h2>
+                <div class="alert alert-warning" role="alert">
+                    Voting is open! Please vote for your favorite duelist in each category.
+                </div>
                 <form th:action="@{/duelpage/{id}(id=${duel.id})}"
+                    th:object="${voteRequest}" method="post">
+
+                    <!-- Story -->
+                    <div class="mb-3">
+                        <label>Story</label>
+                        <div class="btn-group btn-group-toggle d-flex" data-toggle="buttons">
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{storyWinner}"
+                                    th:value="${duel.duelist1?.id}">
+                                <span th:text="${duel.duelist1?.name}"></span>
+                            </label>
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{storyWinner}"
+                                    th:value="${duel.duelist2?.id}">
+                                <span th:text="${duel.duelist2?.name}"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Fundamental Animation -->
+                    <div class="mb-3">
+                        <label>Fundamental Animation</label>
+                        <div class="btn-group btn-group-toggle d-flex" data-toggle="buttons">
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{animationWinner}"
+                                    th:value="${duel.duelist1?.id}">
+                                <span th:text="${duel.duelist1?.name}"></span>
+                            </label>
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{animationWinner}"
+                                    th:value="${duel.duelist2?.id}">
+                                <span th:text="${duel.duelist2?.name}"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Completeness -->
+                    <div class="mb-3">
+                        <label>Completeness</label>
+                        <div class="btn-group btn-group-toggle d-flex" data-toggle="buttons">
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{completenessWinner}"
+                                    th:value="${duel.duelist1?.id}">
+                                <span th:text="${duel.duelist1?.name}"></span>
+                            </label>
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{completenessWinner}"
+                                    th:value="${duel.duelist2?.id}">
+                                <span th:text="${duel.duelist2?.name}"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Art Direction -->
+                    <div class="mb-3">
+                        <label>Art Direction</label>
+                        <div class="btn-group btn-group-toggle d-flex" data-toggle="buttons">
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{artWinner}"
+                                    th:value="${duel.duelist1?.id}">
+                                <span th:text="${duel.duelist1?.name}"></span>
+                            </label>
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{artWinner}"
+                                    th:value="${duel.duelist2?.id}">
+                                <span th:text="${duel.duelist2?.name}"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Overall Entertainment -->
+                    <div class="mb-3">
+                        <label>Overall Entertainment</label>
+                        <div class="btn-group btn-group-toggle d-flex" data-toggle="buttons">
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{entertainmentWinner}"
+                                    th:value="${duel.duelist1?.id}">
+                                <span th:text="${duel.duelist1?.name}"></span>
+                            </label>
+                            <label class="btn btn-outline-primary flex-fill">
+                                <input type="radio" th:field="*{entertainmentWinner}"
+                                    th:value="${duel.duelist2?.id}">
+                                <span th:text="${duel.duelist2?.name}"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="mt-4 btn-block btn btn-success">Vote</button>
+                </form>
+
+
+                <!-- ALTERNATIVE FORM WITH SELECT MENUS (ORIGINAL) -->
+                <!-- <form th:action="@{/duelpage/{id}(id=${duel.id})}"
                     th:object="${voteRequest}" method="post">
                     <div>
                         <label for="storyWinner">Story</label>
@@ -110,17 +209,19 @@
                         </select>
                     </div>
                     <button type="submit">Vote</button>
-                </form>
+                </form> -->
             </div>
-            <p th:if="${!isLoggedIn && isVotingOpen}">
-                <a th:href="@{/login}">Log in to vote</a>
-            </p>
-            <p th:if="${isLoggedIn && !isVotingOpen && released}">
-                Voting has ended.
-            </p>
-            <p th:if="${!released}">
-                Voting opens after the animation phase.
-            </p>
+            <div class="form-text text-muted">
+                <p th:if="${!isLoggedIn && isVotingOpen}">
+                    <a th:href="@{/login}">Log in to vote</a>
+                </p>
+                <p th:if="${isLoggedIn && !isVotingOpen && released}">
+                    Voting has ended.
+                </p>
+                <p th:if="${!released}">
+                    Voting opens after the animation phase.
+                </p>
+            </div>
         </section>
         <section class="results" th:if="${released and !isVotingOpen}">
             <h2>Results</h2>
@@ -149,5 +250,8 @@
             </div>
         </section>
     </main>
+    <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/js/bootstrap.min.js"></script>
 </body>
 </html>

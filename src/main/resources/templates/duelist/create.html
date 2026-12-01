@@ -9,6 +9,8 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
+    <div class="container mt-5">
+        <h1 class="mb-4">Create Duelist</h1>
     <form th:action="@{/duelist/create}" th:object="${createDuelistRequest}" method="post">
         <p th:each="err : ${#fields.errors('global')}" th:text="${err}"></p>
         <label for="name">Name</label>
@@ -30,5 +32,6 @@
         <div th:replace="~{fragments/cf :: turnstile}"></div>
         <button type="submit" disabled>Submit</button>
     </form>
+    </div>
 </body>
 </html>

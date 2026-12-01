@@ -8,11 +8,13 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
-    <form th:action="@{/duelist/{id}/edit(id=${duelistId})}" th:object="${editDuelistRequest}" method="post">
-        <label for="name">Name</label>
-        <input type="text" th:field="*{name}" required>
-        <span th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
-        <br>
+    <div class="container mt-5">
+        <h1 class="mb-4">Edit Duelist</h1>
+        <!-- <form th:action="@{/duelist/{id}/edit(id=${duelistId})}" th:object="${editDuelistRequest}" method="post">
+            <label for="name">Name</label>
+            <input type="text" th:field="*{name}" required>
+            <span th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+            <br>
         <label for="title">Title</label>
         <input type="text" th:field="*{title}">
         <span th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
@@ -26,8 +28,58 @@
         <span th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
         <br>
         <button type="submit">Submit</button>
+    </form> -->
+    <form th:action="@{/duelist/{id}/edit(id=${duelistId})}"
+        th:object="${editDuelistRequest}"
+        method="post">
+
+        <div class="form-group">
+            <label for="name">Name</label>
+            <input type="text"
+                class="form-control"
+                th:field="*{name}"
+                required>
+            <small class="form-text text-danger"
+                th:if="${#fields.hasErrors('name')}"
+                th:errors="*{name}"></small>
+        </div>
+
+        <div class="form-group">
+            <label for="title">Title</label>
+            <input type="text"
+                class="form-control"
+                th:field="*{title}">
+            <small class="form-text text-danger"
+                th:if="${#fields.hasErrors('title')}"
+                th:errors="*{title}"></small>
+        </div>
+
+        <div class="form-group">
+            <label for="demoVideo">Demo Video</label>
+            <input type="text"
+                class="form-control"
+                th:field="*{demoVideo}">
+            <small class="form-text text-danger"
+                th:if="${#fields.hasErrors('demoVideo')}"
+                th:errors="*{demoVideo}"></small>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea class="form-control"
+                    th:field="*{description}"
+                    rows="10"></textarea>
+            <small class="form-text text-danger"
+                th:if="${#fields.hasErrors('description')}"
+                th:errors="*{description}"></small>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Submit
+        </button>
     </form>
     <section th:replace="~{fragments/image-editor :: editor('Duelist portrait', 'portrait', 'portraitUrl', ${portraitUrl},
             @{/duelist/{id}/image(id=${duelistId})}, @{/duelist/{id}/image/remove(id=${duelistId})})}"></section>
+    </div>
 </body>
 </html>

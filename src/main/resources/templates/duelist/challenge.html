@@ -9,6 +9,8 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
+    <div class="container mt-5">
+        <h1 class="mb-4">Challenge Duelist</h1>
     <form id="form" th:action="@{''}" th:object="${challengeDuelistRequest}" method="post">
 
         <!--fills out duelistId, reqired-->
@@ -19,5 +21,6 @@
 
         <button type="submit">Challenge!</button>
     </form>
+    </div>
 </body>
 </html>

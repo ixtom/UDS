@@ -9,7 +9,7 @@
 
 #card-element {
     border-radius: 19px;
-    border: 2px solid var(--carbon, #DCE6F7);
+    border: 1px solid var(--carbon, #DCE6F7);
     background: #000;
     box-shadow: 0 1px 6px 0 rgba(0, 0, 0, 0.11);
     width: 200px;

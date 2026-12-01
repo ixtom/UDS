@@ -9,6 +9,8 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
+    <div class="container mt-5">
+        <h1 class="mb-4">Register</h1>
     <form th:action="@{/register}" th:object="${registerRequest}" method="post">
         <div th:if="${#fields.hasErrors('global')}">
             <p th:each="err : ${#fields.errors('global')}" th:text="${err}"></p>
@@ -16,23 +18,23 @@
         </div>
 
         <label for="email">Email</label>
-        <input type="email" th:field="*{email}" required/>
+        <input class="form-control" type="email" th:field="*{email}" required/>
         <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
         <br />
 
         <label for="username">Username</label>
-        <input type="text" th:field="*{username}" minlength="2" maxlength="25" />
+        <input class="form-control" type="text" th:field="*{username}" minlength="2" maxlength="25" />
         <span th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
         <br />
 
         <label for="password">Password</label>
-        <input type="password" th:field="*{password}" />
+        <input class="form-control" type="password" th:field="*{password}" />
         <span th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
         <br />
 
         <div th:replace="~{fragments/cf :: turnstile}"></div>
 
-        <input type="submit" value="Register" disabled />
-    </form>
+        <input class="btn btn-primary" type="submit" value="Register" disabled />
+    </form></div>
 </body>
 </html>

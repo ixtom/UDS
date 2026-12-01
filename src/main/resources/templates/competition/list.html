@@ -7,7 +7,8 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
-    <div class="container mt-4">
+    <div class="container mt-5">
+    <h1 class="mb-4">Competitions</h1>
     <a th:if="${currentUser != null and currentUser.hasRole('ADMIN')}"
        th:href="@{/admin/competitions/new}" class="btn btn-primary mb-3">Create new competition</a>
 

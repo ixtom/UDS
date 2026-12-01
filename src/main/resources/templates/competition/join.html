@@ -8,6 +8,8 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
+    <div class="container mt-5">
+        <h1 class="mb-4">Join Competition</h1>
     <form id="form" th:action="@{''}" th:object="${joinCompetitionRequest}" method="post">
 
         <!--fills out duelistId, reqired-->
@@ -18,5 +20,6 @@
 
         <button type="submit">Enter!</button>
     </form>
+    </div>
 </body>
 </html>
