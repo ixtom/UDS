@@ -13,6 +13,7 @@ import jakarta.persistence.LockModeType;
 public interface UserProfileRepository extends JpaRepository<UserProfile, Long> {
     Optional<UserProfile> findByUsername(String username);
     boolean existsByUsername(String username);
+    java.util.List<UserProfile> findAllByOrderByUserAuth_CreatedAtDesc();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select profile from UserProfile profile where profile.id = :id")

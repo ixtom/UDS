@@ -1,9 +1,12 @@
 package com.ixtom.uds;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -86,6 +89,22 @@ class VoteTest extends CompetitionRoundTest {
             .andExpect(status().isForbidden());
 
         assertThat(voteRepo.findByDuelId(duel.getId())).isEmpty();
+    }
+
+    @Test
+    void votingFormIsHiddenFromCompetitorsButVisibleToSpectators() throws Exception {
+        duelIn(Phase.VOTING);
+        UserAuth ashOwner = userAuthRepo.findByEmail("ash_owner@example.com").orElseThrow();
+        UserAuth spectator = createUser("spectator");
+        flushAndClear();
+
+        mvc.perform(get("/duelpage/" + duel.getId()).with(as(ashOwner)))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("name=\"storyWinner\""))));
+
+        mvc.perform(get("/duelpage/" + duel.getId()).with(as(spectator)))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("name=\"storyWinner\"")));
     }
 
     // Story 28, Failure row: try to submit a vote after voting closes -> the server rejects the vote and leaves the result unchanged
