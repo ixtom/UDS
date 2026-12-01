@@ -21,9 +21,9 @@
             <span th:case="'FINISHED'">Competition finished</span>
         </strong>
         <span th:if="${competition.phaseEnd() != null}">
-            &middot; ends in <span id="countdown" th:attr="data-end=${competition.phaseEnd()}"></span>
+            &middot; ends in <span class="countdown" th:attr="data-end=${competition.phaseEnd()}"></span>
         </span>
-    </div>    
+    </div>
     <p>Rounds: <span th:text="${competition.rounds}"></span></p>
     <p>Each round: <span th:text="${competition.animationDays}"></span> days animating,
         <span th:text="${competition.votingDays}"></span> days voting</p>
