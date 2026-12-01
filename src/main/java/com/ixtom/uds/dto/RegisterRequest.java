@@ -19,7 +19,7 @@ public record RegisterRequest(
 
     @NotBlank(message = "Enter a password")
     @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^a-zA-Z0-9]).{8,}$",
-            message = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a symbol.")
+            message = "Password must be at least 8 characters, include an upper and lowercase letter, number, and symbol.")
     String password
 ) {
     public RegisterRequest {
