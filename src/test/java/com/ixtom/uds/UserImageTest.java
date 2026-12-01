@@ -42,7 +42,26 @@ import com.ixtom.uds.service.CloudinaryImageStorage;
 import com.ixtom.uds.service.ImageStorage;
 import com.ixtom.uds.service.UserImageService;
 
+import jakarta.servlet.http.Cookie;
+
 class UserImageTest extends IntegrationTest {
+
+    // Duelist portraits hold a standing stickman, so their crop is locked to 9:16; profile pictures stay free-form
+    @Test
+    void portraitCropIsLockedTo9by16ButProfilePictureIsNot() throws Exception {
+        UserAuth owner = createUser("ash");
+        Duelist duelist = createDuelist(owner, "Ash");
+        // Real login (not as(user)) so a session exists before the navbar's logout form needs its CSRF token
+        Cookie session = login("ash@example.com", PASSWORD);
+
+        mvc.perform(get("/duelist/" + duelist.getId() + "/edit").cookie(session))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-aspect-ratio=\"0.5625\"")));
+
+        mvc.perform(get("/account/profile/edit").cookie(session))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("data-aspect-ratio"))));
+    }
     private static final String PROFILE_IMAGE = "/account/profile/image";
     private static final String EDIT_PROFILE = "/account/profile/edit";
 
