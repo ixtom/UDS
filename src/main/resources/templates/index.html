@@ -38,16 +38,23 @@
     </div>
     <button class="row-arrow next" id="nextBtn" type="button" aria-label="Next cards">&#8250;</button>
     </div>
-    <div class="d-flex justify-content-right col flex-column text-right align-items-end">
-        <div>
-            <div class="px-2 row justify-content-end" style="width: max-content;background-color: black;color:white;">
-                <p style="font-weight: 700;font-size: 30.759px;">high speed creative action</p>
-            </div>
-            <div class="px-2" style="width: max-content;background-color: black;color:white;">
-                <p style="font-weight: 700;font-size: 47.805px;">The Ultimate Dojo Showdown</p>
+    <div class="d-flex flex-wrap">
+        <div class="flex-fill">
+            <div class="align-items-center d-flex justify-content-center">
+                <img src="https://f2.toyhou.se/file/f2-toyhou-se/images/130297596_aX4UbfY3tIi0gz2.jpg" alt="duelists" style="height: 300px">
             </div>
         </div>
-        <div th:replace="~{fragments/2027 :: 2027}"></div>
+        <div class="d-flex justify-content-right col flex-column align-items-end">
+            <div class="d-flex flex-column align-items-end flex-wrap">
+                <div class="px-2 mb-2" style="height: max-content;width: max-content;background-color: black;color:white;">
+                    <p class="my-0"style="font-weight: 700;font-size: 30.759px;">high speed creative action</p>
+                </div>
+                <div class="px-2" style="height: max-content;width: max-content;background-color: var(--magule-blue);color:white;">
+                    <p class="my-0" style="font-weight: 700;font-size: 47.805px;">The Ultimate Dojo Showdown</p>
+                </div>
+            </div>
+            <div th:replace="~{fragments/2027 :: 2027}"></div>
+        </div>
     </div>
     
     <main class="container">
