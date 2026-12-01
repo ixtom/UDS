@@ -65,7 +65,7 @@ public class DuelController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
             vote = voteRepo.findByDuelIdAndVoterId(id, voter.getId()).orElse(null);
         }
-
+        model.addAttribute("hasVoted", vote != null);
         model.addAttribute("voteRequest", vote == null
         ? new VoteRequest(null, null, null, null, null)
         : new VoteRequest(

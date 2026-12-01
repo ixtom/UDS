@@ -55,7 +55,8 @@
                     Voting is open! Please vote for your favorite duelist in each category.
                 </div>
                 <form th:action="@{/duelpage/{id}(id=${duel.id})}"
-                    th:object="${voteRequest}" method="post">
+                    th:object="${voteRequest}" method="post"
+                    th:onsubmit="${hasVoted} ? 'return confirm(\'Are you sure you want to update your votes?\');' : 'return confirm(\'Submit your votes? You can change them anytime.\');'">
 
                     <!-- Story -->
                     <div class="mb-3">
