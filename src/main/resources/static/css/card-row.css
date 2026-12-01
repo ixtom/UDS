@@ -74,7 +74,6 @@
 }
 
 /* Home page: duels row */
-.duel-header { padding: 1.5rem 1rem 0 .5rem; margin-bottom: .25rem; }
 /* The track clips overflow so cards can slide; pad it (and pull it back left)
    so card shadows and the hover lift aren't cut off. */
 .card-track { padding: 12px 0 0 16px; margin-left: -16px; scroll-padding-left: 16px; }
@@ -95,7 +94,7 @@
 }
 .section-heading {
     margin: 0; color: #000;
-    font-size: 30px; font-weight: 700; text-transform: lowercase;
+    font-size: 30px; font-weight: 700;
 }
 .section-link { color: var(--magule-blue); font-weight: 700; white-space: nowrap; }
 .section-link:hover { color: var(--fury); }
