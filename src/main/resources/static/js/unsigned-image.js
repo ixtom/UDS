@@ -1,3 +1,5 @@
+// #portrait-form holds the Cloudinary settings. On the edit pages it is its own form with a
+// Save button; on the create duelist page it is a plain wrapper with no button of its own.
 const form = document.getElementById('portrait-form');
 const choose = document.getElementById('choose-portrait');
 const save = form.querySelector('[type="submit"]');
@@ -31,8 +33,11 @@ if (!window.cloudinary) {
             document.getElementById('uploaded-image-url').value = url;
             preview.src = url;
             preview.hidden = false;
-            save.disabled = false;
-            message.textContent = 'Preview ready. Save your changes to apply it.';
+            if (save) {
+                save.disabled = false;
+            }
+            choose.textContent = choose.dataset.replaceLabel || choose.textContent;
+            message.textContent = form.dataset.readyMessage || 'Preview ready. Save your changes to apply it.';
         }
     });
     choose.addEventListener('click', () => widget.open());

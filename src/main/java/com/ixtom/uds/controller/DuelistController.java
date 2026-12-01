@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ixtom.uds.dto.ChallengeDuelistRequest;
@@ -32,6 +33,8 @@ import com.ixtom.uds.repository.CompetitionEntryRepository;
 import com.ixtom.uds.repository.DuelRepository;
 import com.ixtom.uds.repository.DuelistRepository;
 import com.ixtom.uds.repository.UserProfileRepository;
+import com.ixtom.uds.service.ImageUpload;
+import com.ixtom.uds.service.UserImageService;
 import com.ixtom.uds.utils.SocialLink;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -58,6 +61,9 @@ public class DuelistController {
 
     @Autowired
     private UserProfileRepository userProfileRepo;
+
+    @Autowired
+    private UserImageService images;
 
     @GetMapping("/{id:[0-9]+}")
     public String viewDuelist(@PathVariable Long id, Model model, @AuthenticationPrincipal UserAuthPrincipal principal) {
@@ -203,12 +209,15 @@ public class DuelistController {
         }
 
         model.addAttribute("createDuelistRequest", new EditDuelistRequest(null, null, null, null));
+        populateCreatePortrait(model, null);
 
         return "duelist/create";
     }
 
     @PostMapping("/create")
-    public String createDuelist(@Valid @ModelAttribute(value = "createDuelistRequest") EditDuelistRequest req, BindingResult bindingResult, @AuthenticationPrincipal UserAuthPrincipal principal, HttpServletResponse response) {
+    public String createDuelist(@Valid @ModelAttribute(value = "createDuelistRequest") EditDuelistRequest req, BindingResult bindingResult,
+            @RequestParam(name = "portraitUrl", required = false) String portraitUrl,
+            @AuthenticationPrincipal UserAuthPrincipal principal, Model model, HttpServletResponse response) {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
@@ -218,18 +227,36 @@ public class DuelistController {
             videoId = "";
         }
 
+        // Optional portrait, uploaded in the browser through the same Cloudinary widget as the edit page
+        String portrait = portraitUrl == null || portraitUrl.isBlank() ? null : portraitUrl.strip();
+        if (portrait != null) {
+            try {
+                images.validateUploadUrl(portrait);
+            } catch (ImageUpload.InvalidImage ex) {
+                bindingResult.reject("portrait.invalid", ex.getMessage());
+                portrait = null;
+            }
+        }
+
         if (bindingResult.hasErrors()) {
+            populateCreatePortrait(model, portrait);
             return "duelist/create";
         }
 
         UserProfile profile = userProfileRepo.findById(principal.getId()).get();
 
-        Duelist duelist = new Duelist(req.name(), req.title(), req.description(), videoId, null);
+        Duelist duelist = new Duelist(req.name(), req.title(), req.description(), videoId, portrait);
         duelist.setOwner(profile);
         duelist = duelistRepo.save(duelist);
 
         response.setStatus(HttpServletResponse.SC_SEE_OTHER);
         return "redirect:/duelist/" + duelist.getId();
+    }
+
+    private void populateCreatePortrait(Model model, String portraitUrl) {
+        model.addAttribute("portraitUrl", portraitUrl);
+        model.addAttribute("portraitCloud", portraitCloud);
+        model.addAttribute("portraitPreset", portraitPreset);
     }
 
     private Duelist getDuelist(long id) {
