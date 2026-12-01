@@ -41,7 +41,15 @@
     <div class="d-flex flex-wrap">
         <div class="flex-fill">
             <div class="align-items-center d-flex justify-content-center">
-                <img src="https://f2.toyhou.se/file/f2-toyhou-se/images/130297596_aX4UbfY3tIi0gz2.jpg" alt="duelists" style="height: 300px">
+                <!-- <video width="400" controls>
+                    <source src="/images/homepage.mp4" type="video/mp4">
+                    Your browser does not support HTML video.
+                </video> -->
+                <div class="video-container">
+                    <video autoplay muted loop playsinline class="background-video">
+                        <source th:src="@{/images/homepage.mp4}" type="video/mp4">
+                    </video>
+                </div>
             </div>
         </div>
         <div class="d-flex justify-content-right col flex-column align-items-end">
@@ -57,14 +65,14 @@
         </div>
     </div>
     
-    <main class="container">
+    <main class="container mb-4">
         <div class="card shadow-sm">
-            <div class="card-header font-weight-bold">Duels</div>
+            <div class="card-header font-weight-bold">Competitions</div>
             <div class="list-group list-group-flush p-2">
-                <div th:each="duel: ${duels}">
-            <a th:href="@{/duelpage/{id}(id=${duel.id})}" th:text="${duel.getDefaultTitle}"></a>
-            <br>
-        </div>
+                <div th:each="c: ${competitions}">
+                    <a th:href="@{/competitions/{id}(id=${c.id})}" th:text="${c.title}"></a>
+                    <br>
+                </div>
             </div>
         </div>
     </main>
