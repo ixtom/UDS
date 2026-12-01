@@ -12,23 +12,32 @@
         <section th:fragment="content">
             <h1>Competitions</h1>
             <table>
-               <thead>
-                   <tr>
-                       <td>Competition</td>
-                       <td>Duelist</td>
-                       <td>Status</td>
-                   </tr>
-               </thead>
-               <tbody>
-                   <tr th:if="${#lists.isEmpty(entries)}">
-                       <td colspan="3">You haven't participated in any competitions yet</td>
-                   </tr>
-                   <tr th:each="entry: ${entries}">
-                       <td><a th:href="@{/competitions/{id}(id=${entry.competition.id})}" th:text="${entry.competition.title}"></a></td>
-                       <td><a th:href="@{/duelist/{id}(id=${entry.duelist.id})}" th:text="${entry.duelist.name}"></a></td>
-                       <td><!--Upcoming, Round X, Eliminated, Winner--></td>
-                   </tr>
-               </tbody>
+                <thead>
+                    <tr>
+                        <td>Competition</td>
+                        <td>Duelist</td>
+                        <td>Status</td>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${#lists.isEmpty(entries)}">
+                        <td colspan="3">You haven't participated in any competitions yet</td>
+                    </tr>
+                    <tr th:each="entry: ${entries}" th:with="c=${entry.competition}">
+                        <td><a th:href="@{/competitions/{id}(id=${c.id})}" th:text="${c.title}"></a></td>
+                        <td><a th:href="@{/duelist/{id}(id=${entry.duelist.id})}" th:text="${entry.duelist.name}"></a></td>
+                        <td>
+                            <span th:if="${entry.eliminated}">Eliminated</span>
+                            <th:block th:unless="${entry.eliminated}" th:switch="${c.currentPhase().name()}">
+                                <span th:case="'NOT_STARTED'">Upcoming</span>
+                                <span th:case="'ANIMATING'">Round <span th:text="${c.currentRound()}"></span>: Animating</span>
+                                <span th:case="'VOTING'">Round <span th:text="${c.currentRound()}"></span>: Voting</span>
+                                <span th:case="'AWAITING_FINISH'">Pending results</span>
+                                <span th:case="'FINISHED'">Finished</span>
+                            </th:block>
+                        </td>
+                    </tr>
+                </tbody>
             </table>
         </section>
     </div>
