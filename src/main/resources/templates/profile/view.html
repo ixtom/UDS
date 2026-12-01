@@ -8,38 +8,38 @@
 </head>
 <body>
     <div th:replace="~{fragments/navbar :: navbar}"></div>
-    <main>
-        <header>
+    <main class="container py-4">
+        <header class="d-flex align-items-center pb-3 mb-4 border-bottom">
             <img th:if="${profile.avatarUrl != null}" th:src="${profile.avatarUrl}" alt="Profile picture"
-                 referrerpolicy="no-referrer" width="80" height="80" style="object-fit: cover" class="rounded-circle">
-            <svg th:if="${profile.avatarUrl == null}" width="80" height="80" viewBox="0 0 80 80"
+                 referrerpolicy="no-referrer" width="80" height="80" style="object-fit: cover" class="rounded-circle mr-3">
+            <svg th:if="${profile.avatarUrl == null}" width="80" height="80" viewBox="0 0 80 80" class="mr-3"
                  role="img" aria-label="Default profile picture">
                 <circle cx="40" cy="40" r="40" fill="#e5e7eb" />
                 <circle cx="40" cy="30" r="12" fill="#4b5563" />
                 <path d="M17 64a23 18 0 0 1 46 0z" fill="#4b5563" />
             </svg>
-            <h1 th:text="${profile.username}">Username</h1>
-            <a th:if="${isOwner}" th:href="@{/account/profile/edit}">Edit Profile</a>
+            <h1 class="mb-0" th:text="${profile.username}">Username</h1>
+            <a th:if="${isOwner}" th:href="@{/account/profile/edit}" class="ml-auto">Edit Profile</a>
         </header>
 
-        <section>
+        <section class="mb-4">
             <h2>Duelists</h2>
-            <p th:if="${duelists.empty}">No duelists yet.</p>
-            <ul th:unless="${duelists.empty}">
-                <li th:each="duelist: ${duelists}"><a th:href="@{/duelist/{id}(id=${duelist.id})}" th:text="${duelist.name}"></a></li>
+            <p th:if="${duelists.empty}" class="mb-0">No duelists yet.</p>
+            <ul th:unless="${duelists.empty}" class="list-unstyled mb-0">
+                <li th:each="duelist: ${duelists}" class="mb-1"><a th:href="@{/duelist/{id}(id=${duelist.id})}" th:text="${duelist.name}"></a></li>
             </ul>
         </section>
 
-        <section>
+        <section class="mb-4">
             <h2>About Me</h2>
-            <p th:if="${#strings.isEmpty(profile.bio)}">No bio yet.</p>
-            <p th:unless="${#strings.isEmpty(profile.bio)}" style="white-space: pre-wrap" th:text="${profile.bio}"></p>
+            <p th:if="${#strings.isEmpty(profile.bio)}" class="mb-0">No bio yet.</p>
+            <p th:unless="${#strings.isEmpty(profile.bio)}" style="white-space: pre-wrap" class="mb-0" th:text="${profile.bio}"></p>
         </section>
 
-        <section>
+        <section class="mb-4">
             <h2>Social Platforms</h2>
-            <p th:if="${#strings.isEmpty(profile.youtubeUrl) and #strings.isEmpty(profile.instagramUrl)}">No social links yet.</p>
-            <a th:unless="${#strings.isEmpty(profile.youtubeUrl)}" th:href="${profile.youtubeUrl}">YouTube</a>
+            <p th:if="${#strings.isEmpty(profile.youtubeUrl) and #strings.isEmpty(profile.instagramUrl)}" class="mb-0">No social links yet.</p>
+            <a th:unless="${#strings.isEmpty(profile.youtubeUrl)}" th:href="${profile.youtubeUrl}" class="mr-3">YouTube</a>
             <a th:unless="${#strings.isEmpty(profile.instagramUrl)}" th:href="${profile.instagramUrl}">Instagram</a>
         </section>
     </main>
