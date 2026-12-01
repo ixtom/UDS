@@ -17,6 +17,7 @@
         <time class="convert-to-local-date-and-time" th:datetime="${c.start}"></time>
         <a th:if="${currentUser != null and currentUser.hasRole('ADMIN')}"
            th:href="@{/admin/competitions/{id}(id=${c.id})}">Manage</a>
+        <br>
     </div>
 
     <script th:src="@{/js/localdate.js}"></script>
