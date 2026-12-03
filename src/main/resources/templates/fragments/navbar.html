@@ -101,31 +101,6 @@
 #dropdown:hover #dropbtn {background-color: black;color:#FDFCF0}
 </style>
 </head>
-<!-- <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom mb-4">
-    <div class="container">
-        <a class="navbar-brand font-weight-normal text-dark" href="/">Home</a>
-        <div>
-            <a th:href="@{/competitions}">View Competitions</a>
-            <a th:if="${currentUser == null}" href="/login">Login</a>
-            <div th:if="${currentUser != null}">
-                <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                    <form th:action="@{/logout}" method="post">
-                        <input type="submit" value="logout" />
-                    </form>
-                    <div th:if="${currentUser.hasRole('ADMIN')}">
-                        <a th:href="@{/admin/dashboard}">Admin dashboard</a>
-                        <a th:href="@{/admin/users}">View registered users</a>
-                    </div>
-                    <a href="/dashboard">Dashboard</a>
-                    <a th:href="@{/account/profile/edit}">Edit Profile</a>
-                    <a href="/change-password">Change password</a>
-                    <a href="/link/discord" th:if="${!currentUser.isProviderLinked('discord')}">Link Discord</a>
-                </div>
-                
-            </div>
-        </div>
-    </div>
-</nav> -->
 <div id="navbar">
     <div id="dropdown" class="d-flex align-items-center">
         <a th:href="@{/}" class="ntext" style="color: white;text-decoration: none;">The UDS</a>
