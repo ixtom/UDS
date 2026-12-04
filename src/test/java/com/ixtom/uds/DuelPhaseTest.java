@@ -11,9 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.ixtom.uds.model.Competition;
 import com.ixtom.uds.model.Competition.Phase;
@@ -36,6 +38,16 @@ class DuelPhaseTest extends CompetitionRoundTest {
     private Duel duel;
     private UserAuth ashOwner;
 
+    // Reconstruct the schedule using only the fields read by the deployed application.
+    private Competition deployedSchedule(Competition saved) {
+        Instant anchor = em.createQuery("select c.scheduleStart from Competition c where c.id = :id", Instant.class)
+            .setParameter("id", saved.getId()).getSingleResult();
+        Competition deployed = new Competition(saved.getTitle(), anchor, saved.getRounds(), saved.getAnimationDays());
+        deployed.setVotingDays(saved.getVotingDays());
+        deployed.setRoundsFinished(saved.getRoundsFinished());
+        return deployed;
+    }
+
     /** Round 1 in the given phase, with one duel page (Ash vs Blaze) where Ash has submitted a video. */
     private void submittedDuelIn(Phase phase) {
         competition = competitionIn(1, phase, 3);
@@ -51,24 +63,98 @@ class DuelPhaseTest extends CompetitionRoundTest {
     void animationIsHiddenFromGuestsUntilVotingOpens() throws Exception {
         submittedDuelIn(Phase.ANIMATING);
         flushAndClear();
+        Instant originalStart = competitionRepo.findById(competition.getId()).orElseThrow().getStart();
 
         mvc.perform(get("/duelpage/" + duel.getId()))
             .andExpect(status().isOk())
             .andExpect(content().string(not(containsString(ASH_EMBED))))
             .andExpect(content().string(containsString("Animations are hidden until voting opens.")));
 
-        // the animating phase ends: move the competition and its duel forward to the voting phase
-        Competition c = competitionRepo.findById(competition.getId()).orElseThrow();
-        c.setStart(c.getStart().minus(ANIMATION_DAYS, ChronoUnit.DAYS));
-        Duel d = duelRepo.findById(duel.getId()).orElseThrow();
-        d.setStartDate(c.votingStart(1));
-        d.setEndDate(c.votingEnd(1));
+        UserAuth admin = createUser("admin", Role.ADMIN);
+        String manage = "/admin/competitions/" + competition.getId();
+        mvc.perform(get(manage).cookie(login(admin.getEmail(), PASSWORD)))
+            .andExpect(content().string(containsString("End current phase")));
+        mvc.perform(post(manage + "/end-phase").param("round", "1").param("phase", "ANIMATING")
+                .with(as(admin)).with(csrf()))
+            .andExpect(redirectedUrl(manage));
         flushAndClear();
+
+        Competition c = competitionRepo.findById(competition.getId()).orElseThrow();
+        assertThat(c.currentPhase()).isEqualTo(Phase.VOTING);
+        assertThat(c.roundStart(1)).isEqualTo(originalStart);
+        assertThat(deployedSchedule(c).currentPhase()).isEqualTo(Phase.VOTING);
+        assertThat(deployedSchedule(c).phaseEnd()).isEqualTo(c.phaseEnd());
+        Duel d = duelRepo.findById(duel.getId()).orElseThrow();
+        assertThat(d.getStartDate()).isEqualTo(c.votingStart(1));
+        assertThat(d.getEndDate()).isEqualTo(c.votingStart(1).plus(c.getVotingDays(), ChronoUnit.DAYS));
+        mvc.perform(post(manage + "/end-phase").param("round", "1").param("phase", "ANIMATING")
+                .with(as(admin)).with(csrf()))
+            .andExpect(flash().attributeExists("error"));
+        assertThat(c.currentPhase()).isEqualTo(Phase.VOTING);
 
         mvc.perform(get("/duelpage/" + duel.getId()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(ASH_EMBED)))
             .andExpect(content().string(not(containsString("Animations are hidden until voting opens."))));
+    }
+
+    @Test
+    void endingVotingClosesTheDuelsAndAllowsTheRoundToFinish() throws Exception {
+        submittedDuelIn(Phase.VOTING);
+        UserAuth admin = createUser("admin", Role.ADMIN);
+        String manage = "/admin/competitions/" + competition.getId();
+        flushAndClear();
+        mvc.perform(post(manage + "/end-phase").param("round", "1").param("phase", "VOTING")
+                .with(as(admin)).with(csrf()))
+            .andExpect(redirectedUrl(manage));
+        flushAndClear();
+
+        Competition saved = competitionRepo.findById(competition.getId()).orElseThrow();
+        assertThat(saved.currentPhase()).isEqualTo(Phase.AWAITING_FINISH);
+        assertThat(deployedSchedule(saved).currentPhase()).isEqualTo(Phase.AWAITING_FINISH);
+        assertThat(duelRepo.findById(duel.getId()).orElseThrow().getEndDate()).isEqualTo(saved.votingEnd(1));
+        mvc.perform(get(manage).cookie(login(admin.getEmail(), PASSWORD)))
+            .andExpect(content().string(not(containsString("End current phase"))));
+        mvc.perform(post(manage + "/finish").with(as(admin)).with(csrf()))
+            .andExpect(redirectedUrl(manage));
+        assertThat(saved.currentRound()).isEqualTo(2);
+        assertThat(saved.currentPhase()).isEqualTo(Phase.ANIMATING);
+        assertThat(saved.roundStart(2)).isEqualTo(saved.votingEnd(1));
+        assertThat(deployedSchedule(saved).phaseEnd()).isEqualTo(saved.phaseEnd());
+    }
+
+    @Test
+    void remoteAdminCannotSeeOrInvokeLocalPhaseControls() throws Exception {
+        submittedDuelIn(Phase.ANIMATING);
+        UserAuth admin = createUser("admin", Role.ADMIN);
+        String manage = "/admin/competitions/" + competition.getId();
+        RequestPostProcessor remote = request -> {
+            request.setRemoteAddr("192.0.2.10");
+            return request;
+        };
+        mvc.perform(get(manage).cookie(login(admin.getEmail(), PASSWORD)).with(remote))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("End current phase"))));
+        mvc.perform(post(manage + "/end-phase").param("round", "1").param("phase", "ANIMATING")
+                .with(as(admin)).with(csrf()).with(remote))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(manage + "/start").with(as(admin)).with(csrf()).with(remote))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void regularUserCannotManageOrEndAPhase() throws Exception {
+        submittedDuelIn(Phase.ANIMATING);
+        String manage = "/admin/competitions/" + competition.getId();
+        mvc.perform(get(manage).with(as(ashOwner))).andExpect(status().isForbidden());
+        mvc.perform(get("/competitions/" + competition.getId()).cookie(login(ashOwner.getEmail(), PASSWORD)))
+            .andExpect(content().string(not(containsString("End current phase"))));
+        mvc.perform(post(manage + "/end-phase").param("round", "1").param("phase", "ANIMATING")
+                .with(as(ashOwner)).with(csrf()))
+            .andExpect(status().isForbidden());
+        flushAndClear();
+        assertThat(competitionRepo.findById(competition.getId()).orElseThrow().currentPhase())
+            .isEqualTo(Phase.ANIMATING);
     }
 
     // Story 31 (acceptance criteria): before voting opens, the competitors and administrators can see submitted videos

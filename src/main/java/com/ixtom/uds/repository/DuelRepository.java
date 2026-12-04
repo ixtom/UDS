@@ -4,7 +4,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import com.ixtom.uds.dto.UserDuelView;
@@ -12,6 +15,17 @@ import com.ixtom.uds.model.Duel;
 import com.ixtom.uds.model.Duelist;
 
 public interface DuelRepository extends JpaRepository<Duel, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM Duel d WHERE d.id = :id")
+    Optional<Duel> findForUpdate(Long id);
+
+    @Modifying
+    @Query("""
+        UPDATE Duel d SET d.startDate = :opensAt, d.endDate = :closesAt
+        WHERE d.competition.id = :competitionId AND d.roundnum = :round
+    """)
+    void updateVotingWindow(Long competitionId, int round, Instant opensAt, Instant closesAt);
+
     @Query("""
         SELECT CASE WHEN d.duelist1.id = :duelistId
             THEN d.duelist2 ELSE d.duelist1 END

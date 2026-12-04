@@ -1,17 +1,22 @@
 package com.ixtom.uds.model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "Competition")
@@ -24,7 +29,12 @@ public class Competition {
     @NotBlank
     private String title;
 
-    private Instant start;
+    // Older deployments derive every phase from this column and the configured round lengths.
+    @Column(name = "start")
+    private Instant scheduleStart;
+
+    // Set on the first early close so moving the shared schedule preserves round history locally.
+    private Instant actualStart;
 
     private int rounds;
 
@@ -37,6 +47,13 @@ public class Competition {
     @Column(columnDefinition = "integer default 7")
     private int votingDays = 7;
 
+    @Embeddable
+    public record VotingWindow(Instant opensAt, Instant closesAt) {}
+
+    @ElementCollection
+    @MapKeyColumn(name = "round_number")
+    private Map<Integer, VotingWindow> adjustedWindows = new HashMap<>();
+
     @OneToMany(mappedBy = "competition")
     private List<CompetitionEntry> participants = new ArrayList<>();
 
@@ -44,13 +61,13 @@ public class Competition {
 
     public Competition(String title, Instant start, int rounds) {
         this.title = title;
-        this.start = start;
+        this.scheduleStart = start;
         this.rounds = rounds;
     }
 
     public Competition(String title, Instant start, int rounds, int animationDays) {
         this.title = title;
-        this.start = start;
+        this.scheduleStart = start;
         this.rounds = rounds;
         this.animationDays = animationDays;
     }
@@ -72,11 +89,12 @@ public class Competition {
     }
 
     public Instant getStart() {
-        return start;
+        return actualStart != null ? actualStart : scheduleStart;
     }
 
     public void setStart(Instant start) {
-        this.start = start;
+        this.scheduleStart = start;
+        this.actualStart = null;
     }
 
     public int getRounds() {
@@ -121,7 +139,16 @@ public class Competition {
     }
 
     public boolean started() {
-        return !start.isAfter(Instant.now());
+        return getStart() != null && !getStart().isAfter(Instant.now());
+    }
+
+    public boolean startNow() {
+        Instant now = Instant.now();
+        if (roundsFinished != 0 || currentPhase(now) != Phase.NOT_STARTED) {
+            return false;
+        }
+        setStart(now);
+        return true;
     }
 
     public int roundDuration() {
@@ -129,15 +156,27 @@ public class Competition {
     }
 
     public Instant roundStart(int round) {
-        return start.plus((long) (round - 1) * (animationDays + votingDays), ChronoUnit.DAYS);
+        // An early close shifts every later round. Use the latest preceding adjustment as the anchor.
+        int firstRound = 1;
+        Instant firstStart = getStart();
+        for (var entry : adjustedWindows.entrySet()) {
+            int adjustedRound = entry.getKey();
+            if (adjustedRound < round && adjustedRound >= firstRound) {
+                firstRound = adjustedRound + 1;
+                firstStart = entry.getValue().closesAt();
+            }
+        }
+        return firstStart.plus((long) (round - firstRound) * roundDuration(), ChronoUnit.DAYS);
     }
 
     public Instant votingStart(int round) {
-        return roundStart(round).plus(animationDays, ChronoUnit.DAYS);
+        VotingWindow window = adjustedWindows.get(round);
+        return window == null ? roundStart(round).plus(animationDays, ChronoUnit.DAYS) : window.opensAt();
     }
 
     public Instant votingEnd(int round) {
-        return votingStart(round).plus(votingDays, ChronoUnit.DAYS);
+        VotingWindow window = adjustedWindows.get(round);
+        return window == null ? votingStart(round).plus(votingDays, ChronoUnit.DAYS) : window.closesAt();
     }
 
     public int competitionDuration() {
@@ -157,8 +196,11 @@ public class Competition {
     }
 
     public Phase currentPhase() {
-        Instant now = Instant.now();
-        if (now.isBefore(start)) {
+        return currentPhase(Instant.now());
+    }
+
+    private Phase currentPhase(Instant now) {
+        if (getStart() == null || now.isBefore(getStart())) {
             return Phase.NOT_STARTED;
         }
         if (roundsFinished >= rounds) {
@@ -174,10 +216,28 @@ public class Competition {
         return Phase.AWAITING_FINISH;
     }
 
+    public boolean endPhaseEarly(int round, Phase phase) {
+        Instant now = Instant.now();
+        if (round != currentRound() || phase != currentPhase(now)) {
+            return false;
+        }
+
+        VotingWindow window;
+        switch (phase) {
+            case ANIMATING -> window = new VotingWindow(now, now.plus(votingDays, ChronoUnit.DAYS));
+            case VOTING -> window = new VotingWindow(votingStart(round), now);
+            default -> { return false; }
+        }
+        adjustedWindows.put(round, window);
+        actualStart = getStart();
+        scheduleStart = window.closesAt().minus((long) round * roundDuration(), ChronoUnit.DAYS);
+        return true;
+    }
+
     public Instant phaseEnd() {
         int round = currentRound();
         return switch (currentPhase()) {
-            case NOT_STARTED -> start;
+            case NOT_STARTED -> getStart();
             case ANIMATING -> votingStart(round);
             case VOTING -> votingEnd(round);
             case AWAITING_FINISH, FINISHED -> null;

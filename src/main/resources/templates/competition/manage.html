@@ -14,8 +14,8 @@
     <div class="alert alert-danger mt-3" th:if="${error}" th:text="${error}"></div>
 
     <h2 class="mt-3" th:text="${competition.title}"></h2>
-    <div class="alert alert-info">
-        <strong th:switch="${competition.currentPhase().name()}">
+    <div class="alert alert-info" th:with="phase=${competition.currentPhase().name()}">
+        <strong th:switch="${phase}">
             <span th:case="'NOT_STARTED'">Starts soon</span>
             <span th:case="'ANIMATING'">Round <span th:text="${competition.currentRound()}"></span>: animating</span>
             <span th:case="'VOTING'">Round <span th:text="${competition.currentRound()}"></span>: voting</span>
@@ -25,6 +25,19 @@
         <span th:if="${competition.phaseEnd() != null}">
             &middot; ends in <span class="countdown" th:attr="data-end=${competition.phaseEnd()}"></span>
         </span>
+        <form th:if="${localPhaseControls and phase == 'NOT_STARTED' and competition.roundsFinished == 0}" class="mt-2"
+              th:action="@{/admin/competitions/{id}/start(id=${competition.id})}" method="post"
+              onsubmit="return confirm('Start round 1 now and close registration?')">
+            <button type="submit" class="btn btn-primary">Start competition now</button>
+        </form>
+        <form th:if="${localPhaseControls and (phase == 'ANIMATING' or phase == 'VOTING')}" class="mt-2"
+              th:action="@{/admin/competitions/{id}/end-phase(id=${competition.id})}" method="post"
+              th:attr="data-confirm=${phase == 'ANIMATING' ? 'End animation and open voting now?' : 'Close voting for this round now?'}"
+              onsubmit="return confirm(this.dataset.confirm)">
+            <input type="hidden" name="round" th:value="${competition.currentRound()}">
+            <input type="hidden" name="phase" th:value="${phase}">
+            <button type="submit" class="btn btn-warning">End current phase</button>
+        </form>
     </div>
     <p>Rounds: <span th:text="${competition.rounds}"></span></p>
     <p>Rounds finished: <span th:text="${competition.roundsFinished}"></span> of <span th:text="${competition.rounds}"></span></p>
