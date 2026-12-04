@@ -126,7 +126,8 @@
             <button id="dropbtn" class="ntext"onclick="window.location.href='/dashboard';">Dashboard</button>
         </div>        
         <div id="dropdown" th:if="${currentUser != null}">
-            <button id="dropbtn" class="ntext"><i class="fa-regular fa-user"></i></button>
+            <a th:href="@{/profile/{username}(username=${currentUser.profile.username})}">
+            <button id="dropbtn" class="ntext"><i class="fa-regular fa-user"></i></button></a>
             <div id="dropdown-content">
                 <a th:href="@{/account/profile/edit}">Edit Profile</a>
                 <a href="/change-password">Change password</a>
