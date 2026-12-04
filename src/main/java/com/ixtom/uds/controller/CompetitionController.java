@@ -1,11 +1,13 @@
 package com.ixtom.uds.controller;
 
+import java.net.InetAddress;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,10 +37,18 @@ import com.ixtom.uds.repository.DuelistRepository;
 import com.ixtom.uds.repository.MatchupRepository;
 import com.ixtom.uds.service.DuelScoringService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @Controller
 public class CompetitionController {
+
+    @Value("${UDS_PHASE_CONTROLS:true}")
+    private boolean phaseControlsEnabled;
+
+    private boolean localPhaseControls(HttpServletRequest request) {
+        return phaseControlsEnabled && InetAddress.ofLiteral(request.getRemoteAddr()).isLoopbackAddress();
+    }
 
     @Autowired
     private CompetitionRepository competitionRepo;
@@ -113,9 +124,10 @@ public class CompetitionController {
     }
 
     @GetMapping("/admin/competitions/{id}")
-    public String getCompetitionInfo(@PathVariable Long id, Model model) {
+    public String getCompetitionInfo(@PathVariable Long id, Model model, HttpServletRequest request) {
 
         Competition competition = getCompetitionOrThrow(id);
+        model.addAttribute("localPhaseControls", localPhaseControls(request));
         model.addAttribute("competition", competition);
         model.addAttribute("duels", duelRepo.findByCompetitionIdOrderByRoundnum(id));
         model.addAttribute("matchups", matchupRepo.findByCompetitionId(id));
@@ -138,9 +150,10 @@ public class CompetitionController {
         return "competition/join";
     }
 
+    @Transactional
     @PostMapping("/competitions/{id}/join")
     public String joinCompetition(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal principal, @Valid @ModelAttribute JoinCompetitionRequest req, BindingResult bindingResult, Model model) {
-        Competition competition = getCompetitionOrThrow(id);
+        Competition competition = getCompetitionForUpdate(id);
 
         if (principal == null) {
             return "redirect:/login";
@@ -169,9 +182,10 @@ public class CompetitionController {
         return "redirect:/competitions/" + id;
     }
 
+    @Transactional
     @PostMapping("/competitions/{id}/leave")
     public String leaveCompetition(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal principal) {
-        Competition competition = getCompetitionOrThrow(id);
+        Competition competition = getCompetitionForUpdate(id);
 
         if (principal == null) {
             return "redirect:/login";
@@ -254,7 +268,7 @@ public class CompetitionController {
     @Transactional 
     @PostMapping("/admin/competitions/{id}/duels")
     public String createDuels(@PathVariable Long id, RedirectAttributes redirect) {
-        Competition competition = getCompetitionOrThrow(id);
+        Competition competition = getCompetitionForUpdate(id);
         int round = competition.getRoundsFinished() + 1;
         if (Instant.now().isBefore(competition.roundStart(round))) {
             redirect.addFlashAttribute("error", "This round hasn't started yet.");
@@ -287,9 +301,39 @@ public class CompetitionController {
     }
 
     @Transactional
+    @PostMapping("/admin/competitions/{id}/start")
+    public String startCompetition(@PathVariable Long id, RedirectAttributes redirect, HttpServletRequest request) {
+        if (!localPhaseControls(request)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        Competition competition = getCompetitionForUpdate(id);
+        if (!competition.startNow()) {
+            redirect.addFlashAttribute("error", "This competition has already started.");
+        }
+        return "redirect:/admin/competitions/" + id;
+    }
+
+    @Transactional
+    @PostMapping("/admin/competitions/{id}/end-phase")
+    public String endPhase(@PathVariable Long id, @RequestParam int round,
+            @RequestParam Competition.Phase phase, RedirectAttributes redirect, HttpServletRequest request) {
+        if (!localPhaseControls(request)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        Competition competition = getCompetitionForUpdate(id);
+        if (competition.endPhaseEarly(round, phase)) {
+            duelRepo.updateVotingWindow(id, round, competition.votingStart(round), competition.votingEnd(round));
+        } else {
+            redirect.addFlashAttribute("error", "That phase is no longer active.");
+        }
+        return "redirect:/admin/competitions/" + id;
+    }
+
+    private Competition getCompetitionForUpdate(Long id) {
+        return competitionRepo.findForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @Transactional
     @PostMapping("/admin/competitions/{id}/finish")
     public String finishRound(@PathVariable Long id, RedirectAttributes redirect) {
-        Competition competition = getCompetitionOrThrow(id);
+        Competition competition = getCompetitionForUpdate(id);
         int round = competition.getRoundsFinished() + 1;
 
         if (round > competition.getRounds()) {

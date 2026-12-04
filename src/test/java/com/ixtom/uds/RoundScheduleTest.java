@@ -7,6 +7,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -33,6 +35,43 @@ import com.ixtom.uds.model.UserAuth.Role;
 class RoundScheduleTest extends CompetitionRoundTest {
 
     private static final Instant FUTURE = Instant.now().plus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+
+    @Test
+    void adminCanStartRoundOneImmediatelyAndOnlyOnce() throws Exception {
+        UserAuth admin = createUser("admin", Role.ADMIN);
+        Competition competition = createCompetition("Sample Competition", FUTURE, 5);
+        Long id = competition.getId();
+        String manage = "/admin/competitions/" + id;
+        var session = login(admin.getEmail(), PASSWORD);
+        mvc.perform(get(manage).cookie(session))
+            .andExpect(content().string(containsString("Start competition now")));
+
+        mvc.perform(post(manage + "/start").cookie(session).with(csrf()))
+            .andExpect(redirectedUrl(manage));
+        flushAndClear();
+        Competition started = competitionRepo.findById(id).orElseThrow();
+        Instant actualStart = started.getStart();
+        assertThat(started.currentPhase()).isEqualTo(Phase.ANIMATING);
+        assertThat(started.votingStart(1)).isEqualTo(actualStart.plus(started.getAnimationDays(), ChronoUnit.DAYS));
+        mvc.perform(get(manage).cookie(session))
+            .andExpect(content().string(not(containsString("Start competition now"))))
+            .andExpect(content().string(containsString("End current phase")));
+
+        mvc.perform(post(manage + "/start").cookie(session).with(csrf()))
+            .andExpect(flash().attributeExists("error"));
+        flushAndClear();
+        assertThat(competitionRepo.findById(id).orElseThrow().getStart()).isEqualTo(actualStart);
+    }
+
+    @Test
+    void regularUserCannotStartCompetition() throws Exception {
+        Competition competition = createCompetition("Sample Competition", FUTURE, 5);
+        mvc.perform(post("/admin/competitions/" + competition.getId() + "/start")
+                .with(as(createUser("spectator"))).with(csrf()))
+            .andExpect(status().isForbidden());
+        flushAndClear();
+        assertThat(competitionRepo.findById(competition.getId()).orElseThrow().getStart()).isEqualTo(FUTURE);
+    }
 
     // Story 31, Success row: set three rounds with 14 animation days per round -> 21 days per round and 63 days for the competition
     @Test

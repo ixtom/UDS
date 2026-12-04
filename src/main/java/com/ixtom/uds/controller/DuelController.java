@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -98,6 +99,7 @@ public class DuelController {
         return "duel/view";
     }
     
+    @Transactional
     @PostMapping("/duelpage/{id}")
     public String submitVote(@PathVariable Long id, @ModelAttribute VoteRequest voteRequest,
         @AuthenticationPrincipal UserAuthPrincipal principal) {
@@ -106,7 +108,7 @@ public class DuelController {
         return "redirect:/login";
     }
 
-    Duel duel = getDuel(id);
+    Duel duel = getDuelForUpdate(id);
     if(!isVotingOpen(duel)){
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Voting is closed");
     }
@@ -164,9 +166,10 @@ public class DuelController {
         return "duel/edit";
     }
 
+    @Transactional
     @PostMapping("/duel/{id}/edit")
     public String editDuel(@PathVariable Long id, @AuthenticationPrincipal UserAuthPrincipal principal, @Valid @ModelAttribute EditDuelRequest req, BindingResult bindingResult, RedirectAttributes redirect) {
-        Duel duel = getDuel(id);
+        Duel duel = getDuelForUpdate(id);
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
@@ -210,6 +213,10 @@ public class DuelController {
 
     private Duel getDuel(Long id) {
         return duelRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private Duel getDuelForUpdate(Long id) {
+        return duelRepo.findForUpdate(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     private boolean uploadsClosed(Duel duel) {
